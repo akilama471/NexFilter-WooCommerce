@@ -1,0 +1,192 @@
+<?php
+/**
+ * AJAX Product Filtering Handler for NexFilter.
+ *
+ * @package NexFilter
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+class NexFilter_Ajax {
+
+	/**
+	 * Register AJAX endpoints.
+	 */
+	public static function init(): void {
+		add_action( 'wp_ajax_nexfilter_filter', array( __CLASS__, 'handle_filter' ) );
+		add_action( 'wp_ajax_nopriv_nexfilter_filter', array( __CLASS__, 'handle_filter' ) );
+	}
+
+	/**
+	 * Handle AJAX product filter request.
+	 */
+	public static function handle_filter(): void {
+		check_ajax_referer( 'nexfilter_nonce', 'nonce' );
+
+		$settings = get_option( 'nexfilter_settings', array() );
+		$per_page = ! empty( $_POST['per_page'] ) ? absint( $_POST['per_page'] ) : absint( $settings['products_per_page'] ?? 12 );
+		$per_page = max( 1, min( 48, $per_page ) );
+		$paged    = ! empty( $_POST['paged'] ) ? max( 1, absint( $_POST['paged'] ) ) : 1;
+
+		$categories = isset( $_POST['categories'] ) && is_array( $_POST['categories'] )
+			? array_filter( array_map( 'sanitize_title', wp_unslash( $_POST['categories'] ) ) )
+			: array();
+
+		$attributes = array();
+		if ( isset( $_POST['attributes'] ) && is_array( $_POST['attributes'] ) ) {
+			foreach ( wp_unslash( $_POST['attributes'] ) as $tax => $terms ) {
+				$tax_clean = sanitize_key( $tax );
+				if ( 0 === strpos( $tax_clean, 'pa_' ) && is_array( $terms ) ) {
+					$clean_terms = array_filter( array_map( 'sanitize_title', $terms ) );
+					if ( ! empty( $clean_terms ) ) {
+						$attributes[ $tax_clean ] = $clean_terms;
+					}
+				}
+			}
+		}
+
+		$min_price = isset( $_POST['min_price'] ) && '' !== $_POST['min_price'] ? (float) $_POST['min_price'] : null;
+		$max_price = isset( $_POST['max_price'] ) && '' !== $_POST['max_price'] ? (float) $_POST['max_price'] : null;
+		$in_stock  = ! empty( $_POST['in_stock'] );
+		$orderby   = isset( $_POST['orderby'] ) ? sanitize_key( wp_unslash( $_POST['orderby'] ) ) : 'menu_order';
+		$search    = isset( $_POST['search'] ) ? sanitize_text_field( wp_unslash( $_POST['search'] ) ) : '';
+
+		$cache_key = wp_json_encode(
+			compact( 'per_page', 'paged', 'categories', 'attributes', 'min_price', 'max_price', 'in_stock', 'orderby', 'search' )
+		);
+
+		$cached = NexFilter_Cache::get( $cache_key );
+		if ( false !== $cached && is_array( $cached ) ) {
+			wp_send_json_success( $cached );
+		}
+
+		$args = array(
+			'post_type'      => 'product',
+			'post_status'    => 'publish',
+			'posts_per_page' => $per_page,
+			'paged'          => $paged,
+		);
+
+		if ( '' !== $search ) {
+			$args['s'] = $search;
+		}
+
+		$tax_query = array( 'relation' => 'AND' );
+
+		// Exclude hidden products.
+		$tax_query[] = array(
+			'taxonomy' => 'product_visibility',
+			'field'    => 'name',
+			'terms'    => array( 'exclude-from-catalog' ),
+			'operator' => 'NOT IN',
+		);
+
+		if ( ! empty( $categories ) ) {
+			$tax_query[] = array(
+				'taxonomy' => 'product_cat',
+				'field'    => 'slug',
+				'terms'    => $categories,
+				'operator' => 'IN',
+			);
+		}
+
+		foreach ( $attributes as $taxonomy => $terms ) {
+			$tax_query[] = array(
+				'taxonomy' => $taxonomy,
+				'field'    => 'slug',
+				'terms'    => $terms,
+				'operator' => 'IN',
+			);
+		}
+
+		$args['tax_query'] = $tax_query;
+
+		$meta_query = array( 'relation' => 'AND' );
+
+		if ( null !== $min_price || null !== $max_price ) {
+			$price_clause = array(
+				'key'  => '_price',
+				'type' => 'DECIMAL(10,2)',
+			);
+			if ( null !== $min_price && null !== $max_price ) {
+				$price_clause['value']   = array( $min_price, $max_price );
+				$price_clause['compare'] = 'BETWEEN';
+			} elseif ( null !== $min_price ) {
+				$price_clause['value']   = $min_price;
+				$price_clause['compare'] = '>=';
+			} else {
+				$price_clause['value']   = $max_price;
+				$price_clause['compare'] = '<=';
+			}
+			$meta_query[] = $price_clause;
+		}
+
+		if ( $in_stock ) {
+			$meta_query[] = array(
+				'key'     => '_stock_status',
+				'value'   => 'instock',
+				'compare' => '=',
+			);
+		}
+
+		if ( count( $meta_query ) > 1 ) {
+			$args['meta_query'] = $meta_query;
+		}
+
+		switch ( $orderby ) {
+			case 'price':
+				$args['meta_key'] = '_price';
+				$args['orderby']  = 'meta_value_num';
+				$args['order']    = 'ASC';
+				break;
+			case 'price-desc':
+				$args['meta_key'] = '_price';
+				$args['orderby']  = 'meta_value_num';
+				$args['order']    = 'DESC';
+				break;
+			case 'date':
+				$args['orderby'] = 'date';
+				$args['order']   = 'DESC';
+				break;
+			case 'popularity':
+				$args['meta_key'] = 'total_sales';
+				$args['orderby']  = 'meta_value_num';
+				$args['order']    = 'DESC';
+				break;
+			default:
+				$args['orderby'] = 'menu_order title';
+				$args['order']   = 'ASC';
+				break;
+		}
+
+		$query = new WP_Query( $args );
+
+		ob_start();
+		if ( $query->have_posts() ) {
+			woocommerce_product_loop_start();
+			while ( $query->have_posts() ) {
+				$query->the_post();
+				wc_get_template_part( 'content', 'product' );
+			}
+			woocommerce_product_loop_end();
+		} else {
+			echo '<div class="nexfilter-no-results">' .
+				esc_html__( 'No products matched your selected filters.', 'nexfilter' ) .
+				'</div>';
+		}
+		wp_reset_postdata();
+		$html = ob_get_clean();
+
+		$response = array(
+			'html'       => $html,
+			'found'      => (int) $query->found_posts,
+			'max_pages'  => (int) $query->max_num_pages,
+			'paged'      => $paged,
+			'cache_hit'  => false,
+		);
+
+		NexFilter_Cache::set( $cache_key, array_merge( $response, array( 'cache_hit' => true ) ) );
+
+		wp_send_json_success( $response );
+	}
+}
