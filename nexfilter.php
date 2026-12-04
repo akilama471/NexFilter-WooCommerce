@@ -51,7 +51,7 @@ add_filter(
 		$dashboard_link = '<a href="' . esc_url( $dashboard_url ) . '">' . esc_html__( 'Dashboard', 'nexfilter' ) . '</a>';
 
 		$icon_style   = 'display:inline-flex;align-items:center;vertical-align:middle;text-decoration:none;';
-		$span_style   = 'font-size:16px;width:16px;height:16px;line-height:1;';
+		$span_style   = 'font-size:14px;width:14px;height:14px;line-height:14px;';
 		$social_links = array(
 			'ngw_facebook' => '<a href="' . esc_url( 'https://www.facebook.com/nextgenware/' ) . '" target="_blank" rel="noopener noreferrer" title="' . esc_attr__( 'Facebook', 'nexfilter' ) . '" aria-label="' . esc_attr__( 'Facebook', 'nexfilter' ) . '" style="' . esc_attr( $icon_style ) . '"><span class="dashicons dashicons-facebook" style="' . esc_attr( $span_style ) . '"></span></a>',
 			'ngw_linkedin' => '<a href="' . esc_url( 'https://lk.linkedin.com/company/nextgenware' ) . '" target="_blank" rel="noopener noreferrer" title="' . esc_attr__( 'LinkedIn', 'nexfilter' ) . '" aria-label="' . esc_attr__( 'LinkedIn', 'nexfilter' ) . '" style="' . esc_attr( $icon_style ) . '"><span class="dashicons dashicons-linkedin" style="' . esc_attr( $span_style ) . '"></span></a>',
