@@ -152,6 +152,53 @@
 	gap: 8px;
 }
 
+.nexfilter-range-wrap {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	margin-bottom: 10px;
+}
+
+.nexfilter-range-wrap input[type="range"] {
+	width: 100%;
+	accent-color: var(--nf-accent);
+	cursor: pointer;
+	margin: 0;
+}
+
+.nexfilter-pagination {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 6px;
+	margin-top: 24px;
+}
+
+.nexfilter-page-btn {
+	min-width: 36px;
+	height: 36px;
+	padding: 0 10px;
+	border: 1px solid var(--nf-border);
+	border-radius: 8px;
+	background: var(--nf-bg);
+	color: var(--nf-text);
+	font-size: 0.88rem;
+	font-weight: 500;
+	cursor: pointer;
+	transition: all 0.15s ease;
+}
+
+.nexfilter-page-btn:hover {
+	border-color: var(--nf-accent);
+	color: var(--nf-accent);
+}
+
+.nexfilter-page-btn.is-active {
+	background: var(--nf-accent);
+	border-color: var(--nf-accent);
+	color: #ffffff;
+}
+
 .nexfilter-loading {
 	opacity: 0.45;
 	pointer-events: none;

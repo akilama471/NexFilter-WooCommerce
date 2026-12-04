@@ -124,12 +124,19 @@ class NexFilter_Frontend {
 				</div>
 			<?php endforeach; ?>
 
+			<?php
+			$bounds = NexFilter_Ajax::get_price_bounds();
+			?>
 			<div class="nexfilter-group">
 				<div class="nexfilter-label"><?php esc_html_e( 'Price Range', 'nexfilter' ); ?></div>
+				<div class="nexfilter-range-wrap">
+					<input type="range" class="nf-range-min" min="<?php echo esc_attr( (string) $bounds['min'] ); ?>" max="<?php echo esc_attr( (string) $bounds['max'] ); ?>" value="<?php echo esc_attr( (string) $bounds['min'] ); ?>" aria-label="<?php esc_attr_e( 'Minimum price', 'nexfilter' ); ?>" />
+					<input type="range" class="nf-range-max" min="<?php echo esc_attr( (string) $bounds['min'] ); ?>" max="<?php echo esc_attr( (string) $bounds['max'] ); ?>" value="<?php echo esc_attr( (string) $bounds['max'] ); ?>" aria-label="<?php esc_attr_e( 'Maximum price', 'nexfilter' ); ?>" />
+				</div>
 				<div class="nexfilter-price-row">
-					<input type="number" class="nexfilter-input nf-min-price" placeholder="<?php esc_attr_e( 'Min', 'nexfilter' ); ?>" min="0" />
+					<input type="number" class="nexfilter-input nf-min-price" placeholder="<?php echo esc_attr( (string) $bounds['min'] ); ?>" min="<?php echo esc_attr( (string) $bounds['min'] ); ?>" max="<?php echo esc_attr( (string) $bounds['max'] ); ?>" />
 					<span>–</span>
-					<input type="number" class="nexfilter-input nf-max-price" placeholder="<?php esc_attr_e( 'Max', 'nexfilter' ); ?>" min="0" />
+					<input type="number" class="nexfilter-input nf-max-price" placeholder="<?php echo esc_attr( (string) $bounds['max'] ); ?>" min="<?php echo esc_attr( (string) $bounds['min'] ); ?>" max="<?php echo esc_attr( (string) $bounds['max'] ); ?>" />
 				</div>
 			</div>
 

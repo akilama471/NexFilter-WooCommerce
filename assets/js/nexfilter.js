@@ -15,7 +15,10 @@
 	const searchInput = wrap.querySelector('#nf-search');
 	const minPriceInput = wrap.querySelector('.nf-min-price');
 	const maxPriceInput = wrap.querySelector('.nf-max-price');
+	const rangeMin = wrap.querySelector('.nf-range-min');
+	const rangeMax = wrap.querySelector('.nf-range-max');
 	const inStockInput = wrap.querySelector('.nf-in-stock');
+	const orderingSelect = document.querySelector('.woocommerce-ordering select.orderby');
 
 	let debounceTimer = null;
 
@@ -49,12 +52,87 @@
 		const minPrice = minPriceInput ? minPriceInput.value.trim() : '';
 		const maxPrice = maxPriceInput ? maxPriceInput.value.trim() : '';
 		const inStock = inStockInput && inStockInput.checked ? '1' : '';
+		const orderby = orderingSelect ? orderingSelect.value : 'menu_order';
 
 		if (search) chips.push(`"${search}"`);
 		if (minPrice || maxPrice) chips.push(`${minPrice || 0} – ${maxPrice || '∞'}`);
 		if (inStock) chips.push('In stock');
 
-		return { categories, attributes, search, minPrice, maxPrice, inStock, chips };
+		return { categories, attributes, search, minPrice, maxPrice, inStock, orderby, chips };
+	}
+
+	function syncUrl(state, paged) {
+		if (!window.history || !window.history.replaceState) return;
+		const url = new URL(window.location.href);
+		['nf_cat', 'nf_search', 'nf_min', 'nf_max', 'nf_stock', 'nf_page'].forEach((k) => url.searchParams.delete(k));
+		Array.from(url.searchParams.keys()).forEach((k) => {
+			if (k.startsWith('nf_attr_')) url.searchParams.delete(k);
+		});
+
+		if (state.categories.length) url.searchParams.set('nf_cat', state.categories.join(','));
+		Object.entries(state.attributes).forEach(([tax, terms]) => {
+			if (terms.length) url.searchParams.set(`nf_attr_${tax}`, terms.join(','));
+		});
+		if (state.search) url.searchParams.set('nf_search', state.search);
+		if (state.minPrice) url.searchParams.set('nf_min', state.minPrice);
+		if (state.maxPrice) url.searchParams.set('nf_max', state.maxPrice);
+		if (state.inStock) url.searchParams.set('nf_stock', '1');
+		if (paged > 1) url.searchParams.set('nf_page', String(paged));
+
+		window.history.replaceState({}, '', url.toString());
+	}
+
+	function restoreFromUrl() {
+		const params = new URLSearchParams(window.location.search);
+		let hasAny = false;
+
+		const cats = params.get('nf_cat');
+		if (cats) {
+			cats.split(',').forEach((slug) => {
+				const cb = wrap.querySelector(`input[name="nf_cat[]"][value="${CSS.escape(slug)}"]`);
+				if (cb) {
+					cb.checked = true;
+					hasAny = true;
+				}
+			});
+		}
+
+		params.forEach((val, key) => {
+			if (key.startsWith('nf_attr_')) {
+				const tax = key.replace('nf_attr_', '');
+				val.split(',').forEach((slug) => {
+					const cb = wrap.querySelector(`input[name="nf_attr[${CSS.escape(tax)}][]"][value="${CSS.escape(slug)}"]`);
+					if (cb) {
+						cb.checked = true;
+						hasAny = true;
+					}
+				});
+			}
+		});
+
+		if (params.has('nf_search') && searchInput) {
+			searchInput.value = params.get('nf_search') || '';
+			hasAny = true;
+		}
+		if (params.has('nf_min') && minPriceInput) {
+			minPriceInput.value = params.get('nf_min') || '';
+			if (rangeMin) rangeMin.value = minPriceInput.value;
+			hasAny = true;
+		}
+		if (params.has('nf_max') && maxPriceInput) {
+			maxPriceInput.value = params.get('nf_max') || '';
+			if (rangeMax) rangeMax.value = maxPriceInput.value;
+			hasAny = true;
+		}
+		if (params.get('nf_stock') === '1' && inStockInput) {
+			inStockInput.checked = true;
+			hasAny = true;
+		}
+
+		const paged = parseInt(params.get('nf_page') || '1', 10) || 1;
+		if (hasAny || paged > 1) {
+			runFilter(paged);
+		}
 	}
 
 	function renderChips(chips) {
@@ -69,12 +147,28 @@
 		resetBtn.hidden = chips.length === 0;
 	}
 
+	function renderPagination(paginationHtml) {
+		const container = getLoopContainer();
+		if (!container || !container.parentNode) return;
+
+		const existing = container.parentNode.querySelector('.nexfilter-pagination');
+		if (existing) existing.remove();
+
+		const defaultPag = container.parentNode.querySelector('.woocommerce-pagination');
+		if (defaultPag) defaultPag.style.display = 'none';
+
+		if (paginationHtml) {
+			container.insertAdjacentHTML('afterend', paginationHtml);
+		}
+	}
+
 	function runFilter(paged = 1) {
 		const container = getLoopContainer();
 		if (!container) return;
 
 		const state = collectFilters();
 		renderChips(state.chips);
+		syncUrl(state, paged);
 
 		const formData = new FormData();
 		formData.append('action', 'nexfilter_filter');
@@ -85,6 +179,7 @@
 		formData.append('min_price', state.minPrice);
 		formData.append('max_price', state.maxPrice);
 		formData.append('in_stock', state.inStock);
+		formData.append('orderby', state.orderby);
 
 		state.categories.forEach((cat) => formData.append('categories[]', cat));
 		Object.entries(state.attributes).forEach(([tax, terms]) => {
@@ -109,6 +204,7 @@
 					} else {
 						container.innerHTML = res.data.html;
 					}
+					renderPagination(res.data.pagination || '');
 				}
 			})
 			.finally(() => {
@@ -127,9 +223,40 @@
 		}
 	});
 
+	if (rangeMin && minPriceInput) {
+		rangeMin.addEventListener('input', () => {
+			minPriceInput.value = rangeMin.value;
+			scheduleFilter();
+		});
+	}
+
+	if (rangeMax && maxPriceInput) {
+		rangeMax.addEventListener('input', () => {
+			maxPriceInput.value = rangeMax.value;
+			scheduleFilter();
+		});
+	}
+
 	if (searchInput) {
 		searchInput.addEventListener('input', scheduleFilter);
 	}
+
+	if (orderingSelect) {
+		orderingSelect.addEventListener('change', (e) => {
+			e.preventDefault();
+			runFilter(1);
+		});
+	}
+
+	document.addEventListener('click', (e) => {
+		const btn = e.target.closest('.nexfilter-page-btn');
+		if (btn) {
+			const page = parseInt(btn.dataset.page || '1', 10) || 1;
+			runFilter(page);
+			const container = getLoopContainer();
+			if (container) container.scrollIntoView({ behavior: 'smooth', block: 'start' });
+		}
+	});
 
 	if (resetBtn) {
 		resetBtn.addEventListener('click', () => {
@@ -139,7 +266,11 @@
 			if (searchInput) searchInput.value = '';
 			if (minPriceInput) minPriceInput.value = '';
 			if (maxPriceInput) maxPriceInput.value = '';
+			if (rangeMin) rangeMin.value = rangeMin.min;
+			if (rangeMax) rangeMax.value = rangeMax.max;
 			runFilter(1);
 		});
 	}
+
+	restoreFromUrl();
 })();
