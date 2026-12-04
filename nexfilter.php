@@ -79,11 +79,13 @@ add_action(
 		require_once NEXFILTER_PATH . 'includes/class-nexfilter-ajax.php';
 		require_once NEXFILTER_PATH . 'includes/class-nexfilter-admin.php';
 		require_once NEXFILTER_PATH . 'includes/class-nexfilter-frontend.php';
+		require_once NEXFILTER_PATH . 'includes/class-nexfilter-integrations.php';
 
 		NexFilter_Cache::init();
 		NexFilter_Ajax::init();
 		NexFilter_Admin::init();
 		NexFilter_Frontend::init();
+		NexFilter_Integrations::init();
 	}
 );
 
