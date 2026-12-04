@@ -86,8 +86,8 @@ class NexFilter_Frontend {
 			</div>
 
 			<?php if ( ! is_wp_error( $categories ) && ! empty( $categories ) ) : ?>
-				<div class="nexfilter-group">
-					<div class="nexfilter-label"><?php esc_html_e( 'Categories', 'nexfilter' ); ?></div>
+				<details open class="nexfilter-group">
+					<summary class="nexfilter-label"><?php esc_html_e( 'Categories', 'nexfilter' ); ?></summary>
 					<ul class="nexfilter-list">
 						<?php foreach ( $categories as $cat ) : ?>
 							<li>
@@ -101,7 +101,7 @@ class NexFilter_Frontend {
 							</li>
 						<?php endforeach; ?>
 					</ul>
-				</div>
+				</details>
 			<?php endif; ?>
 
 			<?php
@@ -110,8 +110,8 @@ class NexFilter_Frontend {
 				$brands = get_terms( array( 'taxonomy' => $brand_tax, 'hide_empty' => true ) );
 				if ( ! is_wp_error( $brands ) && ! empty( $brands ) ) :
 					?>
-					<div class="nexfilter-group">
-						<div class="nexfilter-label"><?php esc_html_e( 'Brands', 'nexfilter' ); ?></div>
+					<details open class="nexfilter-group">
+						<summary class="nexfilter-label"><?php esc_html_e( 'Brands', 'nexfilter' ); ?></summary>
 						<ul class="nexfilter-list">
 							<?php foreach ( $brands as $brand ) : ?>
 								<li>
@@ -125,7 +125,7 @@ class NexFilter_Frontend {
 								</li>
 							<?php endforeach; ?>
 						</ul>
-					</div>
+					</details>
 					<?php
 				endif;
 			endif;
@@ -138,8 +138,8 @@ class NexFilter_Frontend {
 					continue;
 				}
 				?>
-				<div class="nexfilter-group">
-					<div class="nexfilter-label"><?php echo esc_html( $attr->attribute_label ); ?></div>
+				<details open class="nexfilter-group">
+					<summary class="nexfilter-label"><?php echo esc_html( $attr->attribute_label ); ?></summary>
 					<div class="nexfilter-pills">
 						<?php foreach ( $terms as $term ) : ?>
 							<label class="nexfilter-pill">
@@ -148,14 +148,14 @@ class NexFilter_Frontend {
 							</label>
 						<?php endforeach; ?>
 					</div>
-				</div>
+				</details>
 			<?php endforeach; ?>
 
 			<?php
 			$bounds = NexFilter_Ajax::get_price_bounds();
 			?>
-			<div class="nexfilter-group">
-				<div class="nexfilter-label"><?php esc_html_e( 'Price Range', 'nexfilter' ); ?></div>
+			<details open class="nexfilter-group">
+				<summary class="nexfilter-label"><?php esc_html_e( 'Price Range', 'nexfilter' ); ?></summary>
 				<div class="nexfilter-range-wrap">
 					<input type="range" class="nf-range-min" min="<?php echo esc_attr( (string) $bounds['min'] ); ?>" max="<?php echo esc_attr( (string) $bounds['max'] ); ?>" value="<?php echo esc_attr( (string) $bounds['min'] ); ?>" aria-label="<?php esc_attr_e( 'Minimum price', 'nexfilter' ); ?>" />
 					<input type="range" class="nf-range-max" min="<?php echo esc_attr( (string) $bounds['min'] ); ?>" max="<?php echo esc_attr( (string) $bounds['max'] ); ?>" value="<?php echo esc_attr( (string) $bounds['max'] ); ?>" aria-label="<?php esc_attr_e( 'Maximum price', 'nexfilter' ); ?>" />
@@ -165,7 +165,7 @@ class NexFilter_Frontend {
 					<span>–</span>
 					<input type="number" class="nexfilter-input nf-max-price" placeholder="<?php echo esc_attr( (string) $bounds['max'] ); ?>" min="<?php echo esc_attr( (string) $bounds['min'] ); ?>" max="<?php echo esc_attr( (string) $bounds['max'] ); ?>" />
 				</div>
-			</div>
+			</details>
 
 			<div class="nexfilter-group">
 				<label class="nexfilter-check">

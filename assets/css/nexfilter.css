@@ -62,14 +62,46 @@
 }
 
 .nexfilter-group {
-	margin-bottom: 16px;
+	margin-bottom: 14px;
+	padding-bottom: 14px;
+	border-bottom: 1px solid color-mix(in srgb, var(--nf-border) 65%, transparent);
+}
+
+.nexfilter-group:last-child {
+	margin-bottom: 0;
+	padding-bottom: 0;
+	border-bottom: none;
 }
 
 .nexfilter-label {
-	display: block;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
 	font-size: 0.85rem;
 	font-weight: 600;
-	margin-bottom: 8px;
+	margin-bottom: 10px;
+	cursor: pointer;
+	list-style: none;
+	user-select: none;
+}
+
+summary.nexfilter-label::-webkit-details-marker {
+	display: none;
+}
+
+summary.nexfilter-label::after {
+	content: "";
+	width: 7px;
+	height: 7px;
+	border-right: 1.8px solid var(--nf-muted);
+	border-bottom: 1.8px solid var(--nf-muted);
+	transform: rotate(45deg);
+	transition: transform 0.2s ease;
+	margin-right: 4px;
+}
+
+details[open] > summary.nexfilter-label::after {
+	transform: rotate(-135deg);
 }
 
 .nexfilter-input {
@@ -89,12 +121,13 @@
 .nexfilter-list {
 	list-style: none;
 	margin: 0;
-	padding: 0;
+	padding: 0 4px 0 0;
 	display: flex;
 	flex-direction: column;
-	gap: 6px;
+	gap: 7px;
 	max-height: 220px;
 	overflow-y: auto;
+	scrollbar-width: thin;
 }
 
 .nexfilter-check {
