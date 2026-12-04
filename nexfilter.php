@@ -50,7 +50,13 @@ add_filter(
 		$dashboard_url  = admin_url( 'admin.php?page=nexfilter' );
 		$dashboard_link = '<a href="' . esc_url( $dashboard_url ) . '">' . esc_html__( 'Dashboard', 'nexfilter' ) . '</a>';
 
-		return array_merge( array( 'dashboard' => $dashboard_link ), $links );
+		$social_links = array(
+			'ngw_facebook' => '<a href="' . esc_url( 'https://www.facebook.com/nextgenware/' ) . '" target="_blank" rel="noopener noreferrer" title="' . esc_attr__( 'Facebook', 'nexfilter' ) . '" aria-label="' . esc_attr__( 'Facebook', 'nexfilter' ) . '"><span class="dashicons dashicons-facebook" style="font-size:16px;width:16px;height:16px;vertical-align:text-bottom;"></span></a>',
+			'ngw_linkedin' => '<a href="' . esc_url( 'https://lk.linkedin.com/company/nextgenware' ) . '" target="_blank" rel="noopener noreferrer" title="' . esc_attr__( 'LinkedIn', 'nexfilter' ) . '" aria-label="' . esc_attr__( 'LinkedIn', 'nexfilter' ) . '"><span class="dashicons dashicons-linkedin" style="font-size:16px;width:16px;height:16px;vertical-align:text-bottom;"></span></a>',
+			'ngw_website'  => '<a href="' . esc_url( 'https://www.nextgenware.lk/products/wp-plugins' ) . '" target="_blank" rel="noopener noreferrer" title="' . esc_attr__( 'Website', 'nexfilter' ) . '" aria-label="' . esc_attr__( 'Website', 'nexfilter' ) . '"><span class="dashicons dashicons-admin-site-alt3" style="font-size:16px;width:16px;height:16px;vertical-align:text-bottom;"></span></a>',
+		);
+
+		return array_merge( array( 'dashboard' => $dashboard_link ), $links, $social_links );
 	}
 );
 
