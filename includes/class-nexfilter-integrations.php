@@ -15,6 +15,15 @@ class NexFilter_Integrations {
 	public static function init(): void {
 		add_action( 'init', array( __CLASS__, 'register_gutenberg_block' ) );
 		add_action( 'elementor/widgets/register', array( __CLASS__, 'register_elementor_widget' ) );
+		add_action( 'widgets_init', array( __CLASS__, 'register_wp_widget' ) );
+	}
+
+	/**
+	 * Register classic WordPress widget.
+	 */
+	public static function register_wp_widget(): void {
+		require_once NEXFILTER_PATH . 'includes/class-nexfilter-wp-widget.php';
+		register_widget( 'NexFilter_WP_Widget' );
 	}
 
 	/**
