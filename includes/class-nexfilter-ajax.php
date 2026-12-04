@@ -18,6 +18,38 @@ class NexFilter_Ajax {
 	}
 
 	/**
+	 * Get cached min and max product prices.
+	 *
+	 * @return array{min: float, max: float}
+	 */
+	public static function get_price_bounds(): array {
+		$cached = NexFilter_Cache::get( 'price_bounds' );
+		if ( is_array( $cached ) && isset( $cached['min'], $cached['max'] ) ) {
+			return $cached;
+		}
+
+		global $wpdb;
+		$row = $wpdb->get_row(
+			"SELECT MIN(CAST(pm.meta_value AS DECIMAL(10,2))) AS min_price,
+					MAX(CAST(pm.meta_value AS DECIMAL(10,2))) AS max_price
+			 FROM {$wpdb->postmeta} pm
+			 INNER JOIN {$wpdb->posts} p ON p.ID = pm.post_id
+			 WHERE pm.meta_key = '_price'
+			   AND pm.meta_value != ''
+			   AND p.post_type IN ('product', 'product_variation')
+			   AND p.post_status = 'publish'"
+		);
+
+		$bounds = array(
+			'min' => $row && null !== $row->min_price ? (float) floor( (float) $row->min_price ) : 0.0,
+			'max' => $row && null !== $row->max_price ? (float) ceil( (float) $row->max_price ) : 1000.0,
+		);
+
+		NexFilter_Cache::set( 'price_bounds', $bounds );
+		return $bounds;
+	}
+
+	/**
 	 * Handle AJAX product filter request.
 	 */
 	public static function handle_filter(): void {
@@ -177,8 +209,19 @@ class NexFilter_Ajax {
 		wp_reset_postdata();
 		$html = ob_get_clean();
 
+		$pagination = '';
+		if ( $query->max_num_pages > 1 ) {
+			$pagination = '<nav class="nexfilter-pagination" aria-label="' . esc_attr__( 'Product Pagination', 'nexfilter' ) . '">';
+			for ( $i = 1; $i <= $query->max_num_pages; $i++ ) {
+				$active = ( $i === $paged ) ? ' is-active' : '';
+				$pagination .= '<button type="button" class="nexfilter-page-btn' . $active . '" data-page="' . esc_attr( (string) $i ) . '">' . esc_html( (string) $i ) . '</button>';
+			}
+			$pagination .= '</nav>';
+		}
+
 		$response = array(
 			'html'       => $html,
+			'pagination' => $pagination,
 			'found'      => (int) $query->found_posts,
 			'max_pages'  => (int) $query->max_num_pages,
 			'paged'      => $paged,
