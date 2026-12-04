@@ -64,6 +64,10 @@ class NexFilter_Ajax {
 			? array_filter( array_map( 'sanitize_title', wp_unslash( $_POST['categories'] ) ) )
 			: array();
 
+		$brands = isset( $_POST['brands'] ) && is_array( $_POST['brands'] )
+			? array_filter( array_map( 'sanitize_title', wp_unslash( $_POST['brands'] ) ) )
+			: array();
+
 		$attributes = array();
 		if ( isset( $_POST['attributes'] ) && is_array( $_POST['attributes'] ) ) {
 			foreach ( wp_unslash( $_POST['attributes'] ) as $tax => $terms ) {
@@ -84,7 +88,7 @@ class NexFilter_Ajax {
 		$search    = isset( $_POST['search'] ) ? sanitize_text_field( wp_unslash( $_POST['search'] ) ) : '';
 
 		$cache_key = wp_json_encode(
-			compact( 'per_page', 'paged', 'categories', 'attributes', 'min_price', 'max_price', 'in_stock', 'orderby', 'search' )
+			compact( 'per_page', 'paged', 'categories', 'brands', 'attributes', 'min_price', 'max_price', 'in_stock', 'orderby', 'search' )
 		);
 
 		$cached = NexFilter_Cache::get( $cache_key );
@@ -120,6 +124,18 @@ class NexFilter_Ajax {
 				'terms'    => $categories,
 				'operator' => 'IN',
 			);
+		}
+
+		if ( ! empty( $brands ) ) {
+			$brand_tax = taxonomy_exists( 'product_brand' ) ? 'product_brand' : ( taxonomy_exists( 'pwb-brand' ) ? 'pwb-brand' : '' );
+			if ( '' !== $brand_tax ) {
+				$tax_query[] = array(
+					'taxonomy' => $brand_tax,
+					'field'    => 'slug',
+					'terms'    => $brands,
+					'operator' => 'IN',
+				);
+			}
 		}
 
 		foreach ( $attributes as $taxonomy => $terms ) {

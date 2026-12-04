@@ -28,11 +28,17 @@
 
 	function collectFilters() {
 		const categories = [];
+		const brands = [];
 		const attributes = {};
 		const chips = [];
 
 		wrap.querySelectorAll('input[name="nf_cat[]"]:checked').forEach((el) => {
 			categories.push(el.value);
+			chips.push(el.dataset.label || el.value);
+		});
+
+		wrap.querySelectorAll('input[name="nf_brand[]"]:checked').forEach((el) => {
+			brands.push(el.value);
 			chips.push(el.dataset.label || el.value);
 		});
 
@@ -58,18 +64,19 @@
 		if (minPrice || maxPrice) chips.push(`${minPrice || 0} – ${maxPrice || '∞'}`);
 		if (inStock) chips.push('In stock');
 
-		return { categories, attributes, search, minPrice, maxPrice, inStock, orderby, chips };
+		return { categories, brands, attributes, search, minPrice, maxPrice, inStock, orderby, chips };
 	}
 
 	function syncUrl(state, paged) {
 		if (!window.history || !window.history.replaceState) return;
 		const url = new URL(window.location.href);
-		['nf_cat', 'nf_search', 'nf_min', 'nf_max', 'nf_stock', 'nf_page'].forEach((k) => url.searchParams.delete(k));
+		['nf_cat', 'nf_brand', 'nf_search', 'nf_min', 'nf_max', 'nf_stock', 'nf_page'].forEach((k) => url.searchParams.delete(k));
 		Array.from(url.searchParams.keys()).forEach((k) => {
 			if (k.startsWith('nf_attr_')) url.searchParams.delete(k);
 		});
 
 		if (state.categories.length) url.searchParams.set('nf_cat', state.categories.join(','));
+		if (state.brands.length) url.searchParams.set('nf_brand', state.brands.join(','));
 		Object.entries(state.attributes).forEach(([tax, terms]) => {
 			if (terms.length) url.searchParams.set(`nf_attr_${tax}`, terms.join(','));
 		});
@@ -90,6 +97,17 @@
 		if (cats) {
 			cats.split(',').forEach((slug) => {
 				const cb = wrap.querySelector(`input[name="nf_cat[]"][value="${CSS.escape(slug)}"]`);
+				if (cb) {
+					cb.checked = true;
+					hasAny = true;
+				}
+			});
+		}
+
+		const brandsParam = params.get('nf_brand');
+		if (brandsParam) {
+			brandsParam.split(',').forEach((slug) => {
+				const cb = wrap.querySelector(`input[name="nf_brand[]"][value="${CSS.escape(slug)}"]`);
 				if (cb) {
 					cb.checked = true;
 					hasAny = true;
@@ -182,6 +200,7 @@
 		formData.append('orderby', state.orderby);
 
 		state.categories.forEach((cat) => formData.append('categories[]', cat));
+		state.brands.forEach((brand) => formData.append('brands[]', brand));
 		Object.entries(state.attributes).forEach(([tax, terms]) => {
 			terms.forEach((term) => formData.append(`attributes[${tax}][]`, term));
 		});

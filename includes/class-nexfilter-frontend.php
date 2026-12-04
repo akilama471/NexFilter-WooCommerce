@@ -104,6 +104,33 @@ class NexFilter_Frontend {
 				</div>
 			<?php endif; ?>
 
+			<?php
+			$brand_tax = taxonomy_exists( 'product_brand' ) ? 'product_brand' : ( taxonomy_exists( 'pwb-brand' ) ? 'pwb-brand' : '' );
+			if ( '' !== $brand_tax ) :
+				$brands = get_terms( array( 'taxonomy' => $brand_tax, 'hide_empty' => true ) );
+				if ( ! is_wp_error( $brands ) && ! empty( $brands ) ) :
+					?>
+					<div class="nexfilter-group">
+						<div class="nexfilter-label"><?php esc_html_e( 'Brands', 'nexfilter' ); ?></div>
+						<ul class="nexfilter-list">
+							<?php foreach ( $brands as $brand ) : ?>
+								<li>
+									<label class="nexfilter-check">
+										<input type="checkbox" name="nf_brand[]" value="<?php echo esc_attr( $brand->slug ); ?>" data-label="<?php echo esc_attr( $brand->name ); ?>" />
+										<span><?php echo esc_html( $brand->name ); ?></span>
+										<?php if ( $show_counts ) : ?>
+											<span class="nexfilter-count"><?php echo esc_html( (string) $brand->count ); ?></span>
+										<?php endif; ?>
+									</label>
+								</li>
+							<?php endforeach; ?>
+						</ul>
+					</div>
+					<?php
+				endif;
+			endif;
+			?>
+
 			<?php foreach ( $attr_taxonomies as $attr ) :
 				$tax_name = wc_attribute_taxonomy_name( $attr->attribute_name );
 				$terms    = get_terms( array( 'taxonomy' => $tax_name, 'hide_empty' => true ) );
