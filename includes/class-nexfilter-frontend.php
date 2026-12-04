@@ -58,17 +58,24 @@ class NexFilter_Frontend {
 	public static function render_shortcode(): string {
 		self::enqueue_assets();
 
-		$settings    = get_option( 'nexfilter_settings', array() );
-		$show_counts = ! empty( $settings['show_counts'] );
-		$categories  = get_terms(
+		$settings        = get_option( 'nexfilter_settings', array() );
+		$show_counts     = ! empty( $settings['show_counts'] );
+		$show_search     = (int) ( $settings['show_search'] ?? 1 ) === 1;
+		$show_categories = (int) ( $settings['show_categories'] ?? 1 ) === 1;
+		$show_brands     = (int) ( $settings['show_brands'] ?? 1 ) === 1;
+		$show_attributes = (int) ( $settings['show_attributes'] ?? 1 ) === 1;
+		$show_price      = (int) ( $settings['show_price'] ?? 1 ) === 1;
+		$show_instock    = (int) ( $settings['show_instock'] ?? 1 ) === 1;
+
+		$categories = $show_categories ? get_terms(
 			array(
 				'taxonomy'   => 'product_cat',
 				'hide_empty' => true,
 				'parent'     => 0,
 			)
-		);
+		) : array();
 
-		$attr_taxonomies = function_exists( 'wc_get_attribute_taxonomies' ) ? wc_get_attribute_taxonomies() : array();
+		$attr_taxonomies = ( $show_attributes && function_exists( 'wc_get_attribute_taxonomies' ) ) ? wc_get_attribute_taxonomies() : array();
 
 		ob_start();
 		?>
@@ -80,10 +87,12 @@ class NexFilter_Frontend {
 
 			<div class="nexfilter-chips" aria-live="polite"></div>
 
+			<?php if ( $show_search ) : ?>
 			<div class="nexfilter-group">
 				<label class="nexfilter-label" for="nf-search"><?php esc_html_e( 'Search', 'nexfilter' ); ?></label>
 				<input type="search" id="nf-search" class="nexfilter-input" placeholder="<?php esc_attr_e( 'Search products…', 'nexfilter' ); ?>" />
 			</div>
+			<?php endif; ?>
 
 			<?php if ( ! is_wp_error( $categories ) && ! empty( $categories ) ) : ?>
 				<details open class="nexfilter-group">
@@ -105,7 +114,7 @@ class NexFilter_Frontend {
 			<?php endif; ?>
 
 			<?php
-			$brand_tax = taxonomy_exists( 'product_brand' ) ? 'product_brand' : ( taxonomy_exists( 'pwb-brand' ) ? 'pwb-brand' : '' );
+			$brand_tax = $show_brands ? ( taxonomy_exists( 'product_brand' ) ? 'product_brand' : ( taxonomy_exists( 'pwb-brand' ) ? 'pwb-brand' : '' ) ) : '';
 			if ( '' !== $brand_tax ) :
 				$brands = get_terms( array( 'taxonomy' => $brand_tax, 'hide_empty' => true ) );
 				if ( ! is_wp_error( $brands ) && ! empty( $brands ) ) :
@@ -151,7 +160,7 @@ class NexFilter_Frontend {
 				</details>
 			<?php endforeach; ?>
 
-			<?php
+			<?php if ( $show_price ) :
 			$bounds = NexFilter_Ajax::get_price_bounds();
 			?>
 			<details open class="nexfilter-group">
@@ -166,13 +175,16 @@ class NexFilter_Frontend {
 					<input type="number" class="nexfilter-input nf-max-price" placeholder="<?php echo esc_attr( (string) $bounds['max'] ); ?>" min="<?php echo esc_attr( (string) $bounds['min'] ); ?>" max="<?php echo esc_attr( (string) $bounds['max'] ); ?>" />
 				</div>
 			</details>
+			<?php endif; ?>
 
+			<?php if ( $show_instock ) : ?>
 			<div class="nexfilter-group">
 				<label class="nexfilter-check">
 					<input type="checkbox" class="nf-in-stock" value="1" />
 					<span><?php esc_html_e( 'In stock only', 'nexfilter' ); ?></span>
 				</label>
 			</div>
+			<?php endif; ?>
 		</aside>
 		<?php
 		return (string) ob_get_clean();
