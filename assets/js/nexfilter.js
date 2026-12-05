@@ -274,6 +274,21 @@
 			runFilter(page);
 			const container = getLoopContainer();
 			if (container) container.scrollIntoView({ behavior: 'smooth', block: 'start' });
+			return;
+		}
+
+		const wcPageLink = e.target.closest('.woocommerce-pagination a.page-numbers');
+		if (wcPageLink) {
+			e.preventDefault();
+			const href = wcPageLink.getAttribute('href') || '';
+			let page = 1;
+			const pagedMatch = href.match(/\/page\/(\d+)/) || href.match(/[?&]paged?=(\d+)/);
+			if (pagedMatch) {
+				page = parseInt(pagedMatch[1], 10) || 1;
+			}
+			runFilter(page);
+			const container = getLoopContainer();
+			if (container) container.scrollIntoView({ behavior: 'smooth', block: 'start' });
 		}
 	});
 
