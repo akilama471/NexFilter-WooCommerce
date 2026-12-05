@@ -127,9 +127,20 @@ class NexFilter_Frontend {
 			<?php endif; ?>
 
 			<?php
-			$brand_tax = $show_brands ? ( taxonomy_exists( 'product_brand' ) ? 'product_brand' : ( taxonomy_exists( 'pwb-brand' ) ? 'pwb-brand' : '' ) ) : '';
+			$brand_tax       = $show_brands ? ( taxonomy_exists( 'product_brand' ) ? 'product_brand' : ( taxonomy_exists( 'pwb-brand' ) ? 'pwb-brand' : '' ) ) : '';
+			$is_locked_brand = false;
 			if ( '' !== $brand_tax ) :
-				$brands = get_terms( array( 'taxonomy' => $brand_tax, 'hide_empty' => true ) );
+				$brands = array();
+				if ( is_tax( $brand_tax ) ) {
+					$queried = get_queried_object();
+					if ( $queried instanceof WP_Term && $brand_tax === $queried->taxonomy ) {
+						$brands          = array( $queried );
+						$is_locked_brand = true;
+					}
+				}
+				if ( ! $is_locked_brand ) {
+					$brands = get_terms( array( 'taxonomy' => $brand_tax, 'hide_empty' => true ) );
+				}
 				if ( ! is_wp_error( $brands ) && ! empty( $brands ) ) :
 					?>
 					<details open class="nexfilter-group">
@@ -138,7 +149,7 @@ class NexFilter_Frontend {
 							<?php foreach ( $brands as $brand ) : ?>
 								<li>
 									<label class="nexfilter-check">
-										<input type="checkbox" name="nf_brand[]" value="<?php echo esc_attr( $brand->slug ); ?>" data-label="<?php echo esc_attr( $brand->name ); ?>" />
+										<input type="checkbox" name="nf_brand[]" value="<?php echo esc_attr( $brand->slug ); ?>" data-label="<?php echo esc_attr( $brand->name ); ?>" <?php echo $is_locked_brand ? 'checked disabled' : ''; ?> />
 										<span><?php echo esc_html( $brand->name ); ?></span>
 										<?php if ( $show_counts ) : ?>
 											<span class="nexfilter-count"><?php echo esc_html( (string) $brand->count ); ?></span>
