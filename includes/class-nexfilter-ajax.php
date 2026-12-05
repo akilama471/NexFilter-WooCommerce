@@ -227,11 +227,29 @@ class NexFilter_Ajax {
 
 		$pagination = '';
 		if ( $query->max_num_pages > 1 ) {
+			$total      = (int) $query->max_num_pages;
 			$pagination = '<nav class="nexfilter-pagination" aria-label="' . esc_attr__( 'Product Pagination', 'nexfilter' ) . '">';
-			for ( $i = 1; $i <= $query->max_num_pages; $i++ ) {
-				$active = ( $i === $paged ) ? ' is-active' : '';
-				$pagination .= '<button type="button" class="nexfilter-page-btn' . $active . '" data-page="' . esc_attr( (string) $i ) . '">' . esc_html( (string) $i ) . '</button>';
+
+			if ( $paged > 1 ) {
+				$pagination .= '<button type="button" class="nexfilter-page-btn" data-page="' . esc_attr( (string) ( $paged - 1 ) ) . '" aria-label="' . esc_attr__( 'Previous page', 'nexfilter' ) . '">&lsaquo;</button>';
 			}
+
+			$prev_shown = 0;
+			for ( $i = 1; $i <= $total; $i++ ) {
+				if ( 1 === $i || $total === $i || abs( $i - $paged ) <= 1 ) {
+					if ( $prev_shown && ( $i - $prev_shown ) > 1 ) {
+						$pagination .= '<span class="nexfilter-page-dots">&hellip;</span>';
+					}
+					$active      = ( $i === $paged ) ? ' is-active' : '';
+					$pagination .= '<button type="button" class="nexfilter-page-btn' . $active . '" data-page="' . esc_attr( (string) $i ) . '">' . esc_html( (string) $i ) . '</button>';
+					$prev_shown  = $i;
+				}
+			}
+
+			if ( $paged < $total ) {
+				$pagination .= '<button type="button" class="nexfilter-page-btn" data-page="' . esc_attr( (string) ( $paged + 1 ) ) . '" aria-label="' . esc_attr__( 'Next page', 'nexfilter' ) . '">&rsaquo;</button>';
+			}
+
 			$pagination .= '</nav>';
 		}
 

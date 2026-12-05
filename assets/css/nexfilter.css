@@ -214,11 +214,20 @@ details[open] > summary.nexfilter-label::after {
 }
 
 .nexfilter-pagination {
+	width: 100%;
 	display: flex;
 	flex-wrap: wrap;
 	justify-content: center;
+	align-items: center;
 	gap: 6px;
 	margin-top: 24px;
+}
+
+.nexfilter-page-dots {
+	padding: 0 4px;
+	color: var(--nf-muted);
+	font-size: 0.9rem;
+	user-select: none;
 }
 
 .nexfilter-page-btn {
