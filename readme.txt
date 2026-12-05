@@ -1,5 +1,5 @@
 === NexFilter ===
-Contributors: nextgenware, akilama471
+Contributors: kilerzack, nextgenware
 Tags: woocommerce, product filter, ajax filter, redis, memcached
 Requires at least: 6.0
 Tested up to: 6.8
