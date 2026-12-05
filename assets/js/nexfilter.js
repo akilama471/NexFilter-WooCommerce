@@ -279,7 +279,7 @@
 
 	if (resetBtn) {
 		resetBtn.addEventListener('click', () => {
-			wrap.querySelectorAll('input[type="checkbox"]').forEach((cb) => {
+			wrap.querySelectorAll('input[type="checkbox"]:not(:disabled)').forEach((cb) => {
 				cb.checked = false;
 			});
 			if (searchInput) searchInput.value = '';

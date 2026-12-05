@@ -67,13 +67,26 @@ class NexFilter_Frontend {
 		$show_price      = (int) ( $settings['show_price'] ?? 1 ) === 1;
 		$show_instock    = (int) ( $settings['show_instock'] ?? 1 ) === 1;
 
-		$categories = $show_categories ? get_terms(
-			array(
-				'taxonomy'   => 'product_cat',
-				'hide_empty' => true,
-				'parent'     => 0,
-			)
-		) : array();
+		$is_locked_cat = false;
+		$categories    = array();
+		if ( $show_categories ) {
+			if ( function_exists( 'is_product_category' ) && is_product_category() ) {
+				$queried = get_queried_object();
+				if ( $queried instanceof WP_Term && 'product_cat' === $queried->taxonomy ) {
+					$categories    = array( $queried );
+					$is_locked_cat = true;
+				}
+			}
+			if ( ! $is_locked_cat ) {
+				$categories = get_terms(
+					array(
+						'taxonomy'   => 'product_cat',
+						'hide_empty' => true,
+						'parent'     => 0,
+					)
+				);
+			}
+		}
 
 		$attr_taxonomies = ( $show_attributes && function_exists( 'wc_get_attribute_taxonomies' ) ) ? wc_get_attribute_taxonomies() : array();
 
@@ -101,7 +114,7 @@ class NexFilter_Frontend {
 						<?php foreach ( $categories as $cat ) : ?>
 							<li>
 								<label class="nexfilter-check">
-									<input type="checkbox" name="nf_cat[]" value="<?php echo esc_attr( $cat->slug ); ?>" data-label="<?php echo esc_attr( $cat->name ); ?>" />
+									<input type="checkbox" name="nf_cat[]" value="<?php echo esc_attr( $cat->slug ); ?>" data-label="<?php echo esc_attr( $cat->name ); ?>" <?php echo $is_locked_cat ? 'checked disabled' : ''; ?> />
 									<span><?php echo esc_html( $cat->name ); ?></span>
 									<?php if ( $show_counts ) : ?>
 										<span class="nexfilter-count"><?php echo esc_html( (string) $cat->count ); ?></span>
