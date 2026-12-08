@@ -185,7 +185,7 @@
 		const existing = container.parentNode.querySelector('.nexfilter-pagination');
 		if (existing) existing.remove();
 
-		const defaultPag = container.parentNode.querySelector('.woocommerce-pagination');
+		const defaultPag = container.parentNode.querySelector('.woocommerce-pagination, .shop-control-bar-bottom');
 		if (defaultPag) defaultPag.style.display = 'none';
 
 		if (paginationHtml) {

@@ -26,6 +26,8 @@ class NexFilter_Frontend {
 		}
 		if ( function_exists( 'is_woocommerce' ) && is_woocommerce() ) {
 			remove_action( 'woocommerce_after_shop_loop', 'woocommerce_pagination', 10 );
+			remove_action( 'woocommerce_after_shop_loop', 'electro_shop_control_bar_bottom', 90 );
+			remove_action( 'electro_shop_control_bar_bottom', 'woocommerce_pagination', 30 );
 			add_action( 'woocommerce_after_shop_loop', array( __CLASS__, 'render_initial_pagination' ), 10 );
 		}
 	}
