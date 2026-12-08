@@ -223,6 +223,37 @@ details[open] > summary.nexfilter-label::after {
 	color: #ffffff;
 }
 
+.nexfilter-swatch {
+	cursor: pointer;
+	display: inline-flex;
+	margin: 0;
+}
+
+.nexfilter-swatch input {
+	display: none;
+}
+
+.nf-swatch-dot {
+	width: 24px;
+	height: 24px;
+	border-radius: 50%;
+	border: 2px solid var(--nf-border);
+	box-sizing: border-box;
+	transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.nexfilter-swatch input:checked + .nf-swatch-dot {
+	border-color: #ffffff;
+	box-shadow: 0 0 0 2px var(--nf-accent);
+	transform: scale(1.1);
+}
+
+.nexfilter-stars {
+	color: #f59e0b;
+	font-size: 0.95rem;
+	letter-spacing: 1px;
+}
+
 .nexfilter-price-row {
 	display: flex;
 	align-items: center;

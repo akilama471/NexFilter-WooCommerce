@@ -120,15 +120,16 @@ class NexFilter_Ajax {
 			}
 		}
 
-		$min_price = isset( $_POST['min_price'] ) && '' !== $_POST['min_price'] ? (float) $_POST['min_price'] : null;
-		$max_price = isset( $_POST['max_price'] ) && '' !== $_POST['max_price'] ? (float) $_POST['max_price'] : null;
-		$in_stock  = ! empty( $_POST['in_stock'] );
-		$on_sale   = ! empty( $_POST['on_sale'] );
-		$orderby   = isset( $_POST['orderby'] ) ? sanitize_key( wp_unslash( $_POST['orderby'] ) ) : 'menu_order';
-		$search    = isset( $_POST['search'] ) ? sanitize_text_field( wp_unslash( $_POST['search'] ) ) : '';
+		$min_price  = isset( $_POST['min_price'] ) && '' !== $_POST['min_price'] ? (float) $_POST['min_price'] : null;
+		$max_price  = isset( $_POST['max_price'] ) && '' !== $_POST['max_price'] ? (float) $_POST['max_price'] : null;
+		$in_stock   = ! empty( $_POST['in_stock'] );
+		$on_sale    = ! empty( $_POST['on_sale'] );
+		$min_rating = isset( $_POST['min_rating'] ) ? min( 5, max( 0, absint( $_POST['min_rating'] ) ) ) : 0;
+		$orderby    = isset( $_POST['orderby'] ) ? sanitize_key( wp_unslash( $_POST['orderby'] ) ) : 'menu_order';
+		$search     = isset( $_POST['search'] ) ? sanitize_text_field( wp_unslash( $_POST['search'] ) ) : '';
 
 		$cache_key = wp_json_encode(
-			compact( 'per_page', 'paged', 'categories', 'brands', 'attributes', 'min_price', 'max_price', 'in_stock', 'on_sale', 'orderby', 'search' )
+			compact( 'per_page', 'paged', 'categories', 'brands', 'attributes', 'min_price', 'max_price', 'in_stock', 'on_sale', 'min_rating', 'orderby', 'search' )
 		);
 
 		$cached = NexFilter_Cache::get( $cache_key );
@@ -219,6 +220,15 @@ class NexFilter_Ajax {
 				'key'     => '_stock_status',
 				'value'   => 'instock',
 				'compare' => '=',
+			);
+		}
+
+		if ( $min_rating > 0 ) {
+			$meta_query[] = array(
+				'key'     => '_wc_average_rating',
+				'value'   => $min_rating,
+				'compare' => '>=',
+				'type'    => 'DECIMAL(3,2)',
 			);
 		}
 

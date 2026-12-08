@@ -96,6 +96,7 @@ class NexFilter_Admin {
 			'show_price'         => ! empty( $input['show_price'] ) ? 1 : 0,
 			'show_instock'       => ! empty( $input['show_instock'] ) ? 1 : 0,
 			'show_onsale'        => ! empty( $input['show_onsale'] ) ? 1 : 0,
+			'show_rating'        => ! empty( $input['show_rating'] ) ? 1 : 0,
 			'visible_attributes' => $visible_attrs,
 			'cat_display_type'   => $cat_display,
 			'cat_select_mode'    => $cat_select,
@@ -263,6 +264,10 @@ class NexFilter_Admin {
 						<tr>
 							<th scope="row"><?php esc_html_e( 'On Sale Toggle', 'nexfilter' ); ?></th>
 							<td><label><input type="checkbox" name="nexfilter_settings[show_onsale]" value="1" <?php checked( (int) ( $settings['show_onsale'] ?? 1 ), 1 ); ?> /> <?php esc_html_e( 'Show "On sale only" checkbox', 'nexfilter' ); ?></label></td>
+						</tr>
+						<tr>
+							<th scope="row"><?php esc_html_e( 'Star Rating Filter', 'nexfilter' ); ?></th>
+							<td><label><input type="checkbox" name="nexfilter_settings[show_rating]" value="1" <?php checked( (int) ( $settings['show_rating'] ?? 1 ), 1 ); ?> /> <?php esc_html_e( 'Show customer star rating filter', 'nexfilter' ); ?></label></td>
 						</tr>
 					</table>
 					<?php submit_button(); ?>

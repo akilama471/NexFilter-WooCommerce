@@ -76,20 +76,23 @@
 		const maxPrice = maxPriceInput ? maxPriceInput.value.trim() : '';
 		const inStock = inStockInput && inStockInput.checked ? '1' : '';
 		const onSale = onSaleInput && onSaleInput.checked ? '1' : '';
+		const ratingEl = wrap.querySelector('input[name="nf_rating"]:checked');
+		const minRating = ratingEl ? ratingEl.value : '';
 		const orderby = orderingSelect ? orderingSelect.value : 'menu_order';
 
 		if (search) chips.push({ type: 'search', value: search, label: `"${search}"`, locked: false });
 		if (minPrice || maxPrice) chips.push({ type: 'price', value: '1', label: `${minPrice || 0} – ${maxPrice || '∞'}`, locked: false });
+		if (minRating) chips.push({ type: 'rating', value: minRating, label: `${minRating}★ & up`, locked: false });
 		if (inStock) chips.push({ type: 'stock', value: '1', label: 'In stock', locked: false });
 		if (onSale) chips.push({ type: 'onsale', value: '1', label: 'On sale', locked: false });
 
-		return { categories, brands, attributes, search, minPrice, maxPrice, inStock, onSale, orderby, chips };
+		return { categories, brands, attributes, search, minPrice, maxPrice, inStock, onSale, minRating, orderby, chips };
 	}
 
 	function syncUrl(state, paged) {
 		if (!window.history || !window.history.replaceState) return;
 		const url = new URL(window.location.href);
-		['nf_cat', 'nf_brand', 'nf_search', 'nf_min', 'nf_max', 'nf_stock', 'nf_sale', 'nf_page'].forEach((k) => url.searchParams.delete(k));
+		['nf_cat', 'nf_brand', 'nf_search', 'nf_min', 'nf_max', 'nf_stock', 'nf_sale', 'nf_rating', 'nf_page'].forEach((k) => url.searchParams.delete(k));
 		Array.from(url.searchParams.keys()).forEach((k) => {
 			if (k.startsWith('nf_attr_')) url.searchParams.delete(k);
 		});
@@ -104,6 +107,7 @@
 		if (state.maxPrice) url.searchParams.set('nf_max', state.maxPrice);
 		if (state.inStock) url.searchParams.set('nf_stock', '1');
 		if (state.onSale) url.searchParams.set('nf_sale', '1');
+		if (state.minRating) url.searchParams.set('nf_rating', state.minRating);
 		if (paged > 1) url.searchParams.set('nf_page', String(paged));
 
 		window.history.replaceState({}, '', url.toString());
@@ -169,6 +173,13 @@
 		if (params.get('nf_sale') === '1' && onSaleInput) {
 			onSaleInput.checked = true;
 			hasAny = true;
+		}
+		if (params.has('nf_rating')) {
+			const rEl = wrap.querySelector(`input[name="nf_rating"][value="${CSS.escape(params.get('nf_rating') || '')}"]`);
+			if (rEl) {
+				rEl.checked = true;
+				hasAny = true;
+			}
 		}
 
 		const paged = parseInt(params.get('nf_page') || '1', 10) || 1;
@@ -239,6 +250,8 @@
 				inStockInput.checked = false;
 			} else if (type === 'onsale' && onSaleInput) {
 				onSaleInput.checked = false;
+			} else if (type === 'rating') {
+				wrap.querySelectorAll('input[name="nf_rating"]').forEach((r) => { r.checked = false; });
 			}
 			runFilter(1);
 		});
@@ -277,6 +290,7 @@
 		formData.append('max_price', state.maxPrice);
 		formData.append('in_stock', state.inStock);
 		formData.append('on_sale', state.onSale);
+		formData.append('min_rating', state.minRating);
 		formData.append('orderby', state.orderby);
 
 		state.categories.forEach((cat) => formData.append('categories[]', cat));

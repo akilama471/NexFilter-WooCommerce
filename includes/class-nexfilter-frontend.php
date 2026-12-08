@@ -97,6 +97,7 @@ class NexFilter_Frontend {
 		$show_price      = (int) ( $settings['show_price'] ?? 1 ) === 1;
 		$show_instock    = (int) ( $settings['show_instock'] ?? 1 ) === 1;
 		$show_onsale     = (int) ( $settings['show_onsale'] ?? 1 ) === 1;
+		$show_rating     = (int) ( $settings['show_rating'] ?? 1 ) === 1;
 
 		$is_locked_cat = false;
 		$categories    = array();
@@ -240,16 +241,26 @@ class NexFilter_Frontend {
 				if ( is_wp_error( $terms ) || empty( $terms ) ) {
 					continue;
 				}
+				$is_color = in_array( $tax_name, array( 'pa_color', 'pa_colour' ), true );
 				?>
 				<details open class="nexfilter-group">
 					<summary class="nexfilter-label"><?php echo esc_html( $attr->attribute_label ); ?></summary>
 					<div class="nexfilter-pills">
-						<?php foreach ( $terms as $term ) : ?>
-							<label class="nexfilter-pill">
-								<input type="checkbox" name="nf_attr[<?php echo esc_attr( $tax_name ); ?>][]" value="<?php echo esc_attr( $term->slug ); ?>" data-label="<?php echo esc_attr( $term->name ); ?>" />
-								<span><?php echo esc_html( $term->name ); ?></span>
-							</label>
-						<?php endforeach; ?>
+						<?php foreach ( $terms as $term ) :
+							if ( $is_color ) :
+								$swatch = self::get_term_swatch_color( $term );
+								?>
+								<label class="nexfilter-swatch" title="<?php echo esc_attr( $term->name ); ?>">
+									<input type="checkbox" name="nf_attr[<?php echo esc_attr( $tax_name ); ?>][]" value="<?php echo esc_attr( $term->slug ); ?>" data-label="<?php echo esc_attr( $term->name ); ?>" />
+									<span class="nf-swatch-dot" style="background:<?php echo esc_attr( $swatch ); ?>;"></span>
+								</label>
+							<?php else : ?>
+								<label class="nexfilter-pill">
+									<input type="checkbox" name="nf_attr[<?php echo esc_attr( $tax_name ); ?>][]" value="<?php echo esc_attr( $term->slug ); ?>" data-label="<?php echo esc_attr( $term->name ); ?>" />
+									<span><?php echo esc_html( $term->name ); ?></span>
+								</label>
+							<?php endif;
+						endforeach; ?>
 					</div>
 				</details>
 			<?php endforeach; ?>
@@ -270,6 +281,25 @@ class NexFilter_Frontend {
 					<span>–</span>
 					<input type="number" class="nexfilter-input nf-max-price" placeholder="<?php echo esc_attr( (string) $bounds['max'] ); ?>" min="<?php echo esc_attr( (string) $bounds['min'] ); ?>" max="<?php echo esc_attr( (string) $bounds['max'] ); ?>" />
 				</div>
+			</details>
+			<?php endif; ?>
+
+			<?php if ( $show_rating ) : ?>
+			<details open class="nexfilter-group">
+				<summary class="nexfilter-label"><?php esc_html_e( 'Rating', 'nexfilter' ); ?></summary>
+				<ul class="nexfilter-list">
+					<?php for ( $r = 4; $r >= 1; $r-- ) : ?>
+						<li>
+							<label class="nexfilter-check">
+								<input type="radio" name="nf_rating" value="<?php echo esc_attr( (string) $r ); ?>" />
+								<span class="nexfilter-stars" aria-label="<?php echo esc_attr( sprintf( __( '%d stars and up', 'nexfilter' ), $r ) ); ?>">
+									<?php echo esc_html( str_repeat( '★', $r ) . str_repeat( '☆', 5 - $r ) ); ?>
+								</span>
+								<span><?php esc_html_e( '& up', 'nexfilter' ); ?></span>
+							</label>
+						</li>
+					<?php endfor; ?>
+				</ul>
 			</details>
 			<?php endif; ?>
 
@@ -299,5 +329,31 @@ class NexFilter_Frontend {
 		<?php endif; ?>
 		<?php
 		return (string) ob_get_clean();
+	}
+
+	/**
+	 * Resolve a safe CSS colour for a colour attribute term.
+	 *
+	 * @param WP_Term $term Term object.
+	 * @return string
+	 */
+	private static function get_term_swatch_color( WP_Term $term ): string {
+		foreach ( array( 'product_attribute_color', 'color' ) as $meta_key ) {
+			$val = get_term_meta( $term->term_id, $meta_key, true );
+			$hex = sanitize_hex_color( is_string( $val ) ? $val : '' );
+			if ( $hex ) {
+				return $hex;
+			}
+		}
+
+		$slug = strtolower( preg_replace( '/[^a-z]/', '', $term->slug ) );
+		$map  = array(
+			'black' => '#111827', 'white' => '#ffffff', 'red' => '#ef4444', 'blue' => '#3b82f6',
+			'green' => '#22c55e', 'yellow' => '#eab308', 'orange' => '#f97316', 'purple' => '#a855f7',
+			'pink' => '#ec4899', 'gray' => '#6b7280', 'grey' => '#6b7280', 'silver' => '#cbd5e1',
+			'gold' => '#d97706', 'brown' => '#78350f', 'navy' => '#1e3a8a', 'titanium' => '#9ca3af',
+		);
+
+		return $map[ $slug ] ?? '#9ca3af';
 	}
 }
