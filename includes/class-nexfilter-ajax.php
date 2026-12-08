@@ -50,6 +50,45 @@ class NexFilter_Ajax {
 	}
 
 	/**
+	 * Render compact NexFilter pagination HTML.
+	 *
+	 * @param int $paged Current page number.
+	 * @param int $total Total pages.
+	 * @return string
+	 */
+	public static function render_pagination_html( int $paged, int $total ): string {
+		if ( $total <= 1 ) {
+			return '';
+		}
+
+		$pagination = '<nav class="nexfilter-pagination" aria-label="' . esc_attr__( 'Product Pagination', 'nexfilter' ) . '">';
+
+		if ( $paged > 1 ) {
+			$pagination .= '<button type="button" class="nexfilter-page-btn" data-page="' . esc_attr( (string) ( $paged - 1 ) ) . '" aria-label="' . esc_attr__( 'Previous page', 'nexfilter' ) . '">&lsaquo;</button>';
+		}
+
+		$prev_shown = 0;
+		for ( $i = 1; $i <= $total; $i++ ) {
+			if ( 1 === $i || $total === $i || abs( $i - $paged ) <= 1 ) {
+				if ( $prev_shown && ( $i - $prev_shown ) > 1 ) {
+					$pagination .= '<span class="nexfilter-page-dots">&hellip;</span>';
+				}
+				$active      = ( $i === $paged ) ? ' is-active' : '';
+				$pagination .= '<button type="button" class="nexfilter-page-btn' . $active . '" data-page="' . esc_attr( (string) $i ) . '">' . esc_html( (string) $i ) . '</button>';
+				$prev_shown  = $i;
+			}
+		}
+
+		if ( $paged < $total ) {
+			$pagination .= '<button type="button" class="nexfilter-page-btn" data-page="' . esc_attr( (string) ( $paged + 1 ) ) . '" aria-label="' . esc_attr__( 'Next page', 'nexfilter' ) . '">&rsaquo;</button>';
+		}
+
+		$pagination .= '</nav>';
+
+		return $pagination;
+	}
+
+	/**
 	 * Handle AJAX product filter request.
 	 */
 	public static function handle_filter(): void {
@@ -81,14 +120,16 @@ class NexFilter_Ajax {
 			}
 		}
 
-		$min_price = isset( $_POST['min_price'] ) && '' !== $_POST['min_price'] ? (float) $_POST['min_price'] : null;
-		$max_price = isset( $_POST['max_price'] ) && '' !== $_POST['max_price'] ? (float) $_POST['max_price'] : null;
-		$in_stock  = ! empty( $_POST['in_stock'] );
-		$orderby   = isset( $_POST['orderby'] ) ? sanitize_key( wp_unslash( $_POST['orderby'] ) ) : 'menu_order';
-		$search    = isset( $_POST['search'] ) ? sanitize_text_field( wp_unslash( $_POST['search'] ) ) : '';
+		$min_price  = isset( $_POST['min_price'] ) && '' !== $_POST['min_price'] ? (float) $_POST['min_price'] : null;
+		$max_price  = isset( $_POST['max_price'] ) && '' !== $_POST['max_price'] ? (float) $_POST['max_price'] : null;
+		$in_stock   = ! empty( $_POST['in_stock'] );
+		$on_sale    = ! empty( $_POST['on_sale'] );
+		$min_rating = isset( $_POST['min_rating'] ) ? min( 5, max( 0, absint( $_POST['min_rating'] ) ) ) : 0;
+		$orderby    = isset( $_POST['orderby'] ) ? sanitize_key( wp_unslash( $_POST['orderby'] ) ) : 'menu_order';
+		$search     = isset( $_POST['search'] ) ? sanitize_text_field( wp_unslash( $_POST['search'] ) ) : '';
 
 		$cache_key = wp_json_encode(
-			compact( 'per_page', 'paged', 'categories', 'brands', 'attributes', 'min_price', 'max_price', 'in_stock', 'orderby', 'search' )
+			compact( 'per_page', 'paged', 'categories', 'brands', 'attributes', 'min_price', 'max_price', 'in_stock', 'on_sale', 'min_rating', 'orderby', 'search' )
 		);
 
 		$cached = NexFilter_Cache::get( $cache_key );
@@ -105,6 +146,11 @@ class NexFilter_Ajax {
 
 		if ( '' !== $search ) {
 			$args['s'] = $search;
+		}
+
+		if ( $on_sale && function_exists( 'wc_get_product_ids_on_sale' ) ) {
+			$sale_ids         = wc_get_product_ids_on_sale();
+			$args['post__in'] = ! empty( $sale_ids ) ? $sale_ids : array( 0 );
 		}
 
 		$tax_query = array( 'relation' => 'AND' );
@@ -177,6 +223,15 @@ class NexFilter_Ajax {
 			);
 		}
 
+		if ( $min_rating > 0 ) {
+			$meta_query[] = array(
+				'key'     => '_wc_average_rating',
+				'value'   => $min_rating,
+				'compare' => '>=',
+				'type'    => 'DECIMAL(3,2)',
+			);
+		}
+
 		if ( count( $meta_query ) > 1 ) {
 			$args['meta_query'] = $meta_query;
 		}
@@ -225,41 +280,30 @@ class NexFilter_Ajax {
 		wp_reset_postdata();
 		$html = ob_get_clean();
 
-		$pagination = '';
-		if ( $query->max_num_pages > 1 ) {
-			$total      = (int) $query->max_num_pages;
-			$pagination = '<nav class="nexfilter-pagination" aria-label="' . esc_attr__( 'Product Pagination', 'nexfilter' ) . '">';
-
-			if ( $paged > 1 ) {
-				$pagination .= '<button type="button" class="nexfilter-page-btn" data-page="' . esc_attr( (string) ( $paged - 1 ) ) . '" aria-label="' . esc_attr__( 'Previous page', 'nexfilter' ) . '">&lsaquo;</button>';
-			}
-
-			$prev_shown = 0;
-			for ( $i = 1; $i <= $total; $i++ ) {
-				if ( 1 === $i || $total === $i || abs( $i - $paged ) <= 1 ) {
-					if ( $prev_shown && ( $i - $prev_shown ) > 1 ) {
-						$pagination .= '<span class="nexfilter-page-dots">&hellip;</span>';
-					}
-					$active      = ( $i === $paged ) ? ' is-active' : '';
-					$pagination .= '<button type="button" class="nexfilter-page-btn' . $active . '" data-page="' . esc_attr( (string) $i ) . '">' . esc_html( (string) $i ) . '</button>';
-					$prev_shown  = $i;
-				}
-			}
-
-			if ( $paged < $total ) {
-				$pagination .= '<button type="button" class="nexfilter-page-btn" data-page="' . esc_attr( (string) ( $paged + 1 ) ) . '" aria-label="' . esc_attr__( 'Next page', 'nexfilter' ) . '">&rsaquo;</button>';
-			}
-
-			$pagination .= '</nav>';
+		$pagination   = self::render_pagination_html( $paged, (int) $query->max_num_pages );
+		$total_found  = (int) $query->found_posts;
+		if ( 0 === $total_found ) {
+			$result_count = __( 'Showing 0 results', 'nexfilter' );
+		} else {
+			$first        = ( $per_page * ( $paged - 1 ) ) + 1;
+			$last         = min( $total_found, $per_page * $paged );
+			$result_count = sprintf(
+				/* translators: 1: first result 2: last result 3: total results */
+				__( 'Showing %1$d–%2$d of %3$d results', 'nexfilter' ),
+				$first,
+				$last,
+				$total_found
+			);
 		}
 
 		$response = array(
-			'html'       => $html,
-			'pagination' => $pagination,
-			'found'      => (int) $query->found_posts,
-			'max_pages'  => (int) $query->max_num_pages,
-			'paged'      => $paged,
-			'cache_hit'  => false,
+			'html'         => $html,
+			'pagination'   => $pagination,
+			'result_count' => $result_count,
+			'found'        => $total_found,
+			'max_pages'    => (int) $query->max_num_pages,
+			'paged'        => $paged,
+			'cache_hit'    => false,
 		);
 
 		NexFilter_Cache::set( $cache_key, array_merge( $response, array( 'cache_hit' => true ) ) );

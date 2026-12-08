@@ -67,19 +67,43 @@ class NexFilter_Admin {
 	 * @return array<string, mixed>
 	 */
 	public static function sanitize_settings( array $input ): array {
+		$visible_attrs = array();
+		if ( ! empty( $input['visible_attributes'] ) && is_array( $input['visible_attributes'] ) ) {
+			foreach ( $input['visible_attributes'] as $attr_tax ) {
+				$clean = sanitize_key( $attr_tax );
+				if ( 0 === strpos( $clean, 'pa_' ) ) {
+					$visible_attrs[] = $clean;
+				}
+			}
+		}
+
+		$cat_display   = in_array( $input['cat_display_type'] ?? 'list', array( 'list', 'dropdown' ), true ) ? $input['cat_display_type'] : 'list';
+		$cat_select    = in_array( $input['cat_select_mode'] ?? 'checkbox', array( 'checkbox', 'radio' ), true ) ? $input['cat_select_mode'] : 'checkbox';
+		$brand_display = in_array( $input['brand_display_type'] ?? 'list', array( 'list', 'dropdown' ), true ) ? $input['brand_display_type'] : 'list';
+		$brand_select  = in_array( $input['brand_select_mode'] ?? 'checkbox', array( 'checkbox', 'radio' ), true ) ? $input['brand_select_mode'] : 'checkbox';
+
 		return array(
-			'accent_color'      => sanitize_hex_color( $input['accent_color'] ?? '#2563eb' ) ?: '#2563eb',
-			'enable_cache'      => ! empty( $input['enable_cache'] ) ? 1 : 0,
-			'cache_ttl'         => max( 60, absint( $input['cache_ttl'] ?? 3600 ) ),
-			'show_counts'       => ! empty( $input['show_counts'] ) ? 1 : 0,
-			'mobile_drawer'     => ! empty( $input['mobile_drawer'] ) ? 1 : 0,
-			'products_per_page' => max( 1, min( 48, absint( $input['products_per_page'] ?? 12 ) ) ),
-			'show_search'       => ! empty( $input['show_search'] ) ? 1 : 0,
-			'show_categories'   => ! empty( $input['show_categories'] ) ? 1 : 0,
-			'show_brands'       => ! empty( $input['show_brands'] ) ? 1 : 0,
-			'show_attributes'   => ! empty( $input['show_attributes'] ) ? 1 : 0,
-			'show_price'        => ! empty( $input['show_price'] ) ? 1 : 0,
-			'show_instock'      => ! empty( $input['show_instock'] ) ? 1 : 0,
+			'accent_color'       => sanitize_hex_color( $input['accent_color'] ?? '#2563eb' ) ?: '#2563eb',
+			'enable_cache'       => ! empty( $input['enable_cache'] ) ? 1 : 0,
+			'cache_ttl'          => max( 60, absint( $input['cache_ttl'] ?? 3600 ) ),
+			'show_counts'        => ! empty( $input['show_counts'] ) ? 1 : 0,
+			'mobile_drawer'      => ! empty( $input['mobile_drawer'] ) ? 1 : 0,
+			'products_per_page'  => max( 1, min( 48, absint( $input['products_per_page'] ?? 12 ) ) ),
+			'show_search'        => ! empty( $input['show_search'] ) ? 1 : 0,
+			'show_categories'    => ! empty( $input['show_categories'] ) ? 1 : 0,
+			'show_brands'        => ! empty( $input['show_brands'] ) ? 1 : 0,
+			'show_attributes'    => ! empty( $input['show_attributes'] ) ? 1 : 0,
+			'show_price'         => ! empty( $input['show_price'] ) ? 1 : 0,
+			'show_instock'       => ! empty( $input['show_instock'] ) ? 1 : 0,
+			'show_onsale'        => ! empty( $input['show_onsale'] ) ? 1 : 0,
+			'show_rating'        => ! empty( $input['show_rating'] ) ? 1 : 0,
+			'visible_attributes' => $visible_attrs,
+			'cat_display_type'   => $cat_display,
+			'cat_select_mode'    => $cat_select,
+			'cat_max_items'      => max( 3, min( 50, absint( $input['cat_max_items'] ?? 6 ) ) ),
+			'brand_display_type' => $brand_display,
+			'brand_select_mode'  => $brand_select,
+			'brand_max_items'    => max( 3, min( 50, absint( $input['brand_max_items'] ?? 6 ) ) ),
 		);
 	}
 
@@ -131,6 +155,7 @@ class NexFilter_Admin {
 				<button type="button" class="nf-tab-btn" data-tab="visibility"><?php esc_html_e( 'Filter Visibility', 'nexfilter' ); ?></button>
 				<button type="button" class="nf-tab-btn" data-tab="cache"><?php esc_html_e( 'Cache & Diagnostics', 'nexfilter' ); ?></button>
 				<button type="button" class="nf-tab-btn" data-tab="usage"><?php esc_html_e( 'Usage', 'nexfilter' ); ?></button>
+				<button type="button" class="nf-tab-btn" data-tab="about"><?php esc_html_e( 'About', 'nexfilter' ); ?></button>
 			</div>
 
 			<form method="post" action="options.php">
@@ -183,7 +208,51 @@ class NexFilter_Admin {
 						</tr>
 						<tr>
 							<th scope="row"><?php esc_html_e( 'Attributes', 'nexfilter' ); ?></th>
-							<td><label><input type="checkbox" name="nexfilter_settings[show_attributes]" value="1" <?php checked( (int) ( $settings['show_attributes'] ?? 1 ), 1 ); ?> /> <?php esc_html_e( 'Show product attributes (Size, Color, etc.)', 'nexfilter' ); ?></label></td>
+							<td>
+								<label><input type="checkbox" name="nexfilter_settings[show_attributes]" value="1" <?php checked( (int) ( $settings['show_attributes'] ?? 1 ), 1 ); ?> /> <?php esc_html_e( 'Show product attributes (Size, Color, etc.)', 'nexfilter' ); ?></label>
+								<?php
+								$all_attrs     = function_exists( 'wc_get_attribute_taxonomies' ) ? wc_get_attribute_taxonomies() : array();
+								$saved_attrs   = $settings['visible_attributes'] ?? null;
+								if ( ! empty( $all_attrs ) ) :
+									?>
+									<div style="margin-top:8px;padding:10px;background:#f9fafb;border:1px solid #e5e7eb;border-radius:6px;display:flex;flex-wrap:wrap;gap:12px;">
+										<?php foreach ( $all_attrs as $attr ) :
+											$tax_name = wc_attribute_taxonomy_name( $attr->attribute_name );
+											$is_checked = ( null === $saved_attrs ) ? true : in_array( $tax_name, (array) $saved_attrs, true );
+											?>
+											<label><input type="checkbox" name="nexfilter_settings[visible_attributes][]" value="<?php echo esc_attr( $tax_name ); ?>" <?php checked( $is_checked ); ?> /> <?php echo esc_html( $attr->attribute_label ); ?></label>
+										<?php endforeach; ?>
+									</div>
+								<?php endif; ?>
+							</td>
+						</tr>
+						<tr>
+							<th scope="row"><?php esc_html_e( 'Category Display Style', 'nexfilter' ); ?></th>
+							<td>
+								<select name="nexfilter_settings[cat_display_type]">
+									<option value="list" <?php selected( $settings['cat_display_type'] ?? 'list', 'list' ); ?>><?php esc_html_e( 'List', 'nexfilter' ); ?></option>
+									<option value="dropdown" <?php selected( $settings['cat_display_type'] ?? 'list', 'dropdown' ); ?>><?php esc_html_e( 'Dropdown', 'nexfilter' ); ?></option>
+								</select>
+								<select name="nexfilter_settings[cat_select_mode]" style="margin-left:6px;">
+									<option value="checkbox" <?php selected( $settings['cat_select_mode'] ?? 'checkbox', 'checkbox' ); ?>><?php esc_html_e( 'Multi-select (Checkbox)', 'nexfilter' ); ?></option>
+									<option value="radio" <?php selected( $settings['cat_select_mode'] ?? 'checkbox', 'radio' ); ?>><?php esc_html_e( 'Single-select (Radio)', 'nexfilter' ); ?></option>
+								</select>
+								<label style="margin-left:10px;"><?php esc_html_e( 'Max items:', 'nexfilter' ); ?> <input type="number" name="nexfilter_settings[cat_max_items]" min="3" max="50" value="<?php echo esc_attr( (string) ( $settings['cat_max_items'] ?? 6 ) ); ?>" style="width:65px;" /></label>
+							</td>
+						</tr>
+						<tr>
+							<th scope="row"><?php esc_html_e( 'Brand Display Style', 'nexfilter' ); ?></th>
+							<td>
+								<select name="nexfilter_settings[brand_display_type]">
+									<option value="list" <?php selected( $settings['brand_display_type'] ?? 'list', 'list' ); ?>><?php esc_html_e( 'List', 'nexfilter' ); ?></option>
+									<option value="dropdown" <?php selected( $settings['brand_display_type'] ?? 'list', 'dropdown' ); ?>><?php esc_html_e( 'Dropdown', 'nexfilter' ); ?></option>
+								</select>
+								<select name="nexfilter_settings[brand_select_mode]" style="margin-left:6px;">
+									<option value="checkbox" <?php selected( $settings['brand_select_mode'] ?? 'checkbox', 'checkbox' ); ?>><?php esc_html_e( 'Multi-select (Checkbox)', 'nexfilter' ); ?></option>
+									<option value="radio" <?php selected( $settings['brand_select_mode'] ?? 'checkbox', 'radio' ); ?>><?php esc_html_e( 'Single-select (Radio)', 'nexfilter' ); ?></option>
+								</select>
+								<label style="margin-left:10px;"><?php esc_html_e( 'Max items:', 'nexfilter' ); ?> <input type="number" name="nexfilter_settings[brand_max_items]" min="3" max="50" value="<?php echo esc_attr( (string) ( $settings['brand_max_items'] ?? 6 ) ); ?>" style="width:65px;" /></label>
+							</td>
 						</tr>
 						<tr>
 							<th scope="row"><?php esc_html_e( 'Price Range Slider', 'nexfilter' ); ?></th>
@@ -192,6 +261,14 @@ class NexFilter_Admin {
 						<tr>
 							<th scope="row"><?php esc_html_e( 'In Stock Toggle', 'nexfilter' ); ?></th>
 							<td><label><input type="checkbox" name="nexfilter_settings[show_instock]" value="1" <?php checked( (int) ( $settings['show_instock'] ?? 1 ), 1 ); ?> /> <?php esc_html_e( 'Show "In stock only" checkbox', 'nexfilter' ); ?></label></td>
+						</tr>
+						<tr>
+							<th scope="row"><?php esc_html_e( 'On Sale Toggle', 'nexfilter' ); ?></th>
+							<td><label><input type="checkbox" name="nexfilter_settings[show_onsale]" value="1" <?php checked( (int) ( $settings['show_onsale'] ?? 1 ), 1 ); ?> /> <?php esc_html_e( 'Show "On sale only" checkbox', 'nexfilter' ); ?></label></td>
+						</tr>
+						<tr>
+							<th scope="row"><?php esc_html_e( 'Star Rating Filter', 'nexfilter' ); ?></th>
+							<td><label><input type="checkbox" name="nexfilter_settings[show_rating]" value="1" <?php checked( (int) ( $settings['show_rating'] ?? 1 ), 1 ); ?> /> <?php esc_html_e( 'Show customer star rating filter', 'nexfilter' ); ?></label></td>
 						</tr>
 					</table>
 					<?php submit_button(); ?>
@@ -233,6 +310,40 @@ class NexFilter_Admin {
 					<li><strong><?php esc_html_e( 'Gutenberg Block:', 'nexfilter' ); ?></strong> <?php esc_html_e( 'Search for "NexFilter" in the Block Editor', 'nexfilter' ); ?></li>
 					<li><strong><?php esc_html_e( 'Elementor Widget:', 'nexfilter' ); ?></strong> <?php esc_html_e( 'Drag the "NexFilter" widget into your Shop template', 'nexfilter' ); ?></li>
 				</ul>
+			</div>
+
+			<div class="nf-tab-panel" data-panel="about">
+				<h3 style="margin-top:0;"><?php esc_html_e( 'About NexFilter', 'nexfilter' ); ?></h3>
+				<table class="form-table" role="presentation">
+					<tr>
+						<th scope="row"><?php esc_html_e( 'Plugin Name', 'nexfilter' ); ?></th>
+						<td><strong>NexFilter</strong></td>
+					</tr>
+					<tr>
+						<th scope="row"><?php esc_html_e( 'Version', 'nexfilter' ); ?></th>
+						<td><code><?php echo esc_html( NEXFILTER_VERSION ); ?></code></td>
+					</tr>
+					<tr>
+						<th scope="row"><?php esc_html_e( 'License', 'nexfilter' ); ?></th>
+						<td><?php esc_html_e( 'GPLv3 or later (Free & Open Source)', 'nexfilter' ); ?></td>
+					</tr>
+					<tr>
+						<th scope="row"><?php esc_html_e( 'Developer Name', 'nexfilter' ); ?></th>
+						<td><?php echo esc_html( 'H.G Akila Mashushanka' ); ?></td>
+					</tr>
+					<tr>
+						<th scope="row"><?php esc_html_e( 'Developer Portfolio', 'nexfilter' ); ?></th>
+						<td><a href="<?php echo esc_url( 'https://akilama471.github.io' ); ?>" target="_blank" rel="noopener noreferrer">akilama471.github.io</a></td>
+					</tr>
+					<tr>
+						<th scope="row"><?php esc_html_e( 'Developer Email', 'nexfilter' ); ?></th>
+						<td><a href="mailto:developer.akila5@gmail.com">developer.akila5@gmail.com</a></td>
+					</tr>
+					<tr>
+						<th scope="row"><?php esc_html_e( 'Why NexFilter?', 'nexfilter' ); ?></th>
+						<td><?php esc_html_e( 'Created to provide a fast, lightweight, 100% free & open-source WooCommerce product filter with premium/pro-grade features accessible to everyone.', 'nexfilter' ); ?></td>
+					</tr>
+				</table>
 			</div>
 
 			<script>
