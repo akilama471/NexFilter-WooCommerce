@@ -18,6 +18,9 @@
 	const rangeMin = wrap.querySelector('.nf-range-min');
 	const rangeMax = wrap.querySelector('.nf-range-max');
 	const inStockInput = wrap.querySelector('.nf-in-stock');
+	const catSelect = wrap.querySelector('.nf-cat-select');
+	const brandSelect = wrap.querySelector('.nf-brand-select');
+	const dualRange = wrap.querySelector('.nexfilter-dual-range');
 	const orderingSelect = document.querySelector('.woocommerce-ordering select.orderby');
 
 	let debounceTimer = null;
@@ -36,11 +39,21 @@
 			categories.push(el.value);
 			chips.push(el.dataset.label || el.value);
 		});
+		if (catSelect && catSelect.value) {
+			categories.push(catSelect.value);
+			const opt = catSelect.options[catSelect.selectedIndex];
+			chips.push((opt && opt.dataset.label) || catSelect.value);
+		}
 
 		wrap.querySelectorAll('input[name="nf_brand[]"]:checked').forEach((el) => {
 			brands.push(el.value);
 			chips.push(el.dataset.label || el.value);
 		});
+		if (brandSelect && brandSelect.value) {
+			brands.push(brandSelect.value);
+			const opt = brandSelect.options[brandSelect.selectedIndex];
+			chips.push((opt && opt.dataset.label) || brandSelect.value);
+		}
 
 		wrap.querySelectorAll('input[name^="nf_attr["]:checked').forEach((el) => {
 			const match = el.name.match(/^nf_attr\[([^\]]+)\]/);
@@ -236,22 +249,41 @@
 		debounceTimer = setTimeout(() => runFilter(1), 250);
 	}
 
+	function updateDualRange() {
+		if (!dualRange || !rangeMin || !rangeMax) return;
+		const min = parseFloat(rangeMin.min) || 0;
+		const max = parseFloat(rangeMax.max) || 100;
+		const valMin = Math.min(parseFloat(rangeMin.value) || min, parseFloat(rangeMax.value) || max);
+		const valMax = Math.max(parseFloat(rangeMax.value) || max, valMin);
+		const span = max - min || 1;
+		dualRange.style.setProperty('--min-pct', `${((valMin - min) / span) * 100}%`);
+		dualRange.style.setProperty('--max-pct', `${((valMax - min) / span) * 100}%`);
+	}
+
 	wrap.addEventListener('change', (e) => {
-		if (e.target.matches('input')) {
+		if (e.target.matches('input, select')) {
 			scheduleFilter();
 		}
 	});
 
 	if (rangeMin && minPriceInput) {
 		rangeMin.addEventListener('input', () => {
+			if (rangeMax && parseFloat(rangeMin.value) > parseFloat(rangeMax.value)) {
+				rangeMin.value = rangeMax.value;
+			}
 			minPriceInput.value = rangeMin.value;
+			updateDualRange();
 			scheduleFilter();
 		});
 	}
 
 	if (rangeMax && maxPriceInput) {
 		rangeMax.addEventListener('input', () => {
+			if (rangeMin && parseFloat(rangeMax.value) < parseFloat(rangeMin.value)) {
+				rangeMax.value = rangeMin.value;
+			}
 			maxPriceInput.value = rangeMax.value;
+			updateDualRange();
 			scheduleFilter();
 		});
 	}
@@ -294,17 +326,21 @@
 
 	if (resetBtn) {
 		resetBtn.addEventListener('click', () => {
-			wrap.querySelectorAll('input[type="checkbox"]:not(:disabled)').forEach((cb) => {
+			wrap.querySelectorAll('input[type="checkbox"]:not(:disabled), input[type="radio"]:not(:disabled)').forEach((cb) => {
 				cb.checked = false;
 			});
+			if (catSelect && !catSelect.disabled) catSelect.value = '';
+			if (brandSelect && !brandSelect.disabled) brandSelect.value = '';
 			if (searchInput) searchInput.value = '';
 			if (minPriceInput) minPriceInput.value = '';
 			if (maxPriceInput) maxPriceInput.value = '';
 			if (rangeMin) rangeMin.value = rangeMin.min;
 			if (rangeMax) rangeMax.value = rangeMax.max;
+			updateDualRange();
 			runFilter(1);
 		});
 	}
 
+	updateDualRange();
 	restoreFromUrl();
 })();
