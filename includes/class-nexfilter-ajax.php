@@ -280,15 +280,30 @@ class NexFilter_Ajax {
 		wp_reset_postdata();
 		$html = ob_get_clean();
 
-		$pagination = self::render_pagination_html( $paged, (int) $query->max_num_pages );
+		$pagination   = self::render_pagination_html( $paged, (int) $query->max_num_pages );
+		$total_found  = (int) $query->found_posts;
+		if ( 0 === $total_found ) {
+			$result_count = __( 'Showing 0 results', 'nexfilter' );
+		} else {
+			$first        = ( $per_page * ( $paged - 1 ) ) + 1;
+			$last         = min( $total_found, $per_page * $paged );
+			$result_count = sprintf(
+				/* translators: 1: first result 2: last result 3: total results */
+				__( 'Showing %1$d–%2$d of %3$d results', 'nexfilter' ),
+				$first,
+				$last,
+				$total_found
+			);
+		}
 
 		$response = array(
-			'html'       => $html,
-			'pagination' => $pagination,
-			'found'      => (int) $query->found_posts,
-			'max_pages'  => (int) $query->max_num_pages,
-			'paged'      => $paged,
-			'cache_hit'  => false,
+			'html'         => $html,
+			'pagination'   => $pagination,
+			'result_count' => $result_count,
+			'found'        => $total_found,
+			'max_pages'    => (int) $query->max_num_pages,
+			'paged'        => $paged,
+			'cache_hit'    => false,
 		);
 
 		NexFilter_Cache::set( $cache_key, array_merge( $response, array( 'cache_hit' => true ) ) );

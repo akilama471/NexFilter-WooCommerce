@@ -318,6 +318,11 @@
 						container.innerHTML = res.data.html;
 					}
 					renderPagination(res.data.pagination || '');
+					if (typeof res.data.result_count === 'string') {
+						document.querySelectorAll('.woocommerce-result-count').forEach((el) => {
+							el.textContent = res.data.result_count;
+						});
+					}
 				}
 			})
 			.finally(() => {
