@@ -40,22 +40,22 @@
 
 		wrap.querySelectorAll('input[name="nf_cat[]"]:checked').forEach((el) => {
 			categories.push(el.value);
-			chips.push(el.dataset.label || el.value);
+			chips.push({ type: 'cat', value: el.value, label: el.dataset.label || el.value, locked: el.disabled });
 		});
 		if (catSelect && catSelect.value) {
 			categories.push(catSelect.value);
 			const opt = catSelect.options[catSelect.selectedIndex];
-			chips.push((opt && opt.dataset.label) || catSelect.value);
+			chips.push({ type: 'cat_select', value: catSelect.value, label: (opt && opt.dataset.label) || catSelect.value, locked: catSelect.disabled });
 		}
 
 		wrap.querySelectorAll('input[name="nf_brand[]"]:checked').forEach((el) => {
 			brands.push(el.value);
-			chips.push(el.dataset.label || el.value);
+			chips.push({ type: 'brand', value: el.value, label: el.dataset.label || el.value, locked: el.disabled });
 		});
 		if (brandSelect && brandSelect.value) {
 			brands.push(brandSelect.value);
 			const opt = brandSelect.options[brandSelect.selectedIndex];
-			chips.push((opt && opt.dataset.label) || brandSelect.value);
+			chips.push({ type: 'brand_select', value: brandSelect.value, label: (opt && opt.dataset.label) || brandSelect.value, locked: brandSelect.disabled });
 		}
 
 		wrap.querySelectorAll('input[name^="nf_attr["]:checked').forEach((el) => {
@@ -66,7 +66,7 @@
 					attributes[tax] = [];
 				}
 				attributes[tax].push(el.value);
-				chips.push(el.dataset.label || el.value);
+				chips.push({ type: 'attr', key: tax, value: el.value, label: el.dataset.label || el.value, locked: el.disabled });
 			}
 		});
 
@@ -76,9 +76,9 @@
 		const inStock = inStockInput && inStockInput.checked ? '1' : '';
 		const orderby = orderingSelect ? orderingSelect.value : 'menu_order';
 
-		if (search) chips.push(`"${search}"`);
-		if (minPrice || maxPrice) chips.push(`${minPrice || 0} – ${maxPrice || '∞'}`);
-		if (inStock) chips.push('In stock');
+		if (search) chips.push({ type: 'search', value: search, label: `"${search}"`, locked: false });
+		if (minPrice || maxPrice) chips.push({ type: 'price', value: '1', label: `${minPrice || 0} – ${maxPrice || '∞'}`, locked: false });
+		if (inStock) chips.push({ type: 'stock', value: '1', label: 'In stock', locked: false });
 
 		return { categories, brands, attributes, search, minPrice, maxPrice, inStock, orderby, chips };
 	}
@@ -172,13 +172,66 @@
 	function renderChips(chips) {
 		if (!chipsBox || !resetBtn) return;
 		chipsBox.innerHTML = '';
-		chips.forEach((label) => {
-			const span = document.createElement('span');
-			span.className = 'nexfilter-chip';
-			span.textContent = label;
-			chipsBox.appendChild(span);
+		let removableCount = 0;
+		chips.forEach((chip) => {
+			if (chip.locked) {
+				const span = document.createElement('span');
+				span.className = 'nexfilter-chip is-locked';
+				span.textContent = chip.label;
+				chipsBox.appendChild(span);
+				return;
+			}
+			removableCount++;
+			const btn = document.createElement('button');
+			btn.type = 'button';
+			btn.className = 'nexfilter-chip';
+			btn.dataset.type = chip.type;
+			if (chip.key) btn.dataset.key = chip.key;
+			btn.dataset.value = chip.value;
+			btn.setAttribute('aria-label', `Remove ${chip.label}`);
+			btn.innerHTML = '';
+			btn.appendChild(document.createTextNode(chip.label + ' '));
+			const x = document.createElement('span');
+			x.className = 'nf-chip-x';
+			x.setAttribute('aria-hidden', 'true');
+			x.textContent = '×';
+			btn.appendChild(x);
+			chipsBox.appendChild(btn);
 		});
-		resetBtn.hidden = chips.length === 0;
+		resetBtn.hidden = removableCount === 0;
+	}
+
+	if (chipsBox) {
+		chipsBox.addEventListener('click', (e) => {
+			const chipBtn = e.target.closest('button.nexfilter-chip');
+			if (!chipBtn) return;
+			const { type, key, value } = chipBtn.dataset;
+			if (type === 'cat') {
+				const el = wrap.querySelector(`input[name="nf_cat[]"][value="${CSS.escape(value)}"]`);
+				if (el && !el.disabled) el.checked = false;
+			} else if (type === 'cat_select' && catSelect && !catSelect.disabled) {
+				catSelect.value = '';
+			} else if (type === 'brand') {
+				const el = wrap.querySelector(`input[name="nf_brand[]"][value="${CSS.escape(value)}"]`);
+				if (el && !el.disabled) el.checked = false;
+			} else if (type === 'brand_select' && brandSelect && !brandSelect.disabled) {
+				brandSelect.value = '';
+			} else if (type === 'attr' && key) {
+				const el = wrap.querySelector(`input[name="nf_attr[${CSS.escape(key)}][]"][value="${CSS.escape(value)}"]`);
+				if (el && !el.disabled) el.checked = false;
+			} else if (type === 'search' && searchInput) {
+				searchInput.value = '';
+			} else if (type === 'price') {
+				if (minPriceInput) minPriceInput.value = '';
+				if (maxPriceInput) maxPriceInput.value = '';
+				if (rangeMin) rangeMin.value = rangeMin.min;
+				if (rangeMax) rangeMax.value = rangeMax.max;
+				updateDualRange();
+			} else if (type === 'stock' && inStockInput) {
+				inStockInput.checked = false;
+			}
+			runFilter(1);
+		});
 	}
 
 	function renderPagination(paginationHtml) {
