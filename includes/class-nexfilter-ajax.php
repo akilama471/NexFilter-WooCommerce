@@ -50,6 +50,45 @@ class NexFilter_Ajax {
 	}
 
 	/**
+	 * Render compact NexFilter pagination HTML.
+	 *
+	 * @param int $paged Current page number.
+	 * @param int $total Total pages.
+	 * @return string
+	 */
+	public static function render_pagination_html( int $paged, int $total ): string {
+		if ( $total <= 1 ) {
+			return '';
+		}
+
+		$pagination = '<nav class="nexfilter-pagination" aria-label="' . esc_attr__( 'Product Pagination', 'nexfilter' ) . '">';
+
+		if ( $paged > 1 ) {
+			$pagination .= '<button type="button" class="nexfilter-page-btn" data-page="' . esc_attr( (string) ( $paged - 1 ) ) . '" aria-label="' . esc_attr__( 'Previous page', 'nexfilter' ) . '">&lsaquo;</button>';
+		}
+
+		$prev_shown = 0;
+		for ( $i = 1; $i <= $total; $i++ ) {
+			if ( 1 === $i || $total === $i || abs( $i - $paged ) <= 1 ) {
+				if ( $prev_shown && ( $i - $prev_shown ) > 1 ) {
+					$pagination .= '<span class="nexfilter-page-dots">&hellip;</span>';
+				}
+				$active      = ( $i === $paged ) ? ' is-active' : '';
+				$pagination .= '<button type="button" class="nexfilter-page-btn' . $active . '" data-page="' . esc_attr( (string) $i ) . '">' . esc_html( (string) $i ) . '</button>';
+				$prev_shown  = $i;
+			}
+		}
+
+		if ( $paged < $total ) {
+			$pagination .= '<button type="button" class="nexfilter-page-btn" data-page="' . esc_attr( (string) ( $paged + 1 ) ) . '" aria-label="' . esc_attr__( 'Next page', 'nexfilter' ) . '">&rsaquo;</button>';
+		}
+
+		$pagination .= '</nav>';
+
+		return $pagination;
+	}
+
+	/**
 	 * Handle AJAX product filter request.
 	 */
 	public static function handle_filter(): void {
@@ -225,33 +264,7 @@ class NexFilter_Ajax {
 		wp_reset_postdata();
 		$html = ob_get_clean();
 
-		$pagination = '';
-		if ( $query->max_num_pages > 1 ) {
-			$total      = (int) $query->max_num_pages;
-			$pagination = '<nav class="nexfilter-pagination" aria-label="' . esc_attr__( 'Product Pagination', 'nexfilter' ) . '">';
-
-			if ( $paged > 1 ) {
-				$pagination .= '<button type="button" class="nexfilter-page-btn" data-page="' . esc_attr( (string) ( $paged - 1 ) ) . '" aria-label="' . esc_attr__( 'Previous page', 'nexfilter' ) . '">&lsaquo;</button>';
-			}
-
-			$prev_shown = 0;
-			for ( $i = 1; $i <= $total; $i++ ) {
-				if ( 1 === $i || $total === $i || abs( $i - $paged ) <= 1 ) {
-					if ( $prev_shown && ( $i - $prev_shown ) > 1 ) {
-						$pagination .= '<span class="nexfilter-page-dots">&hellip;</span>';
-					}
-					$active      = ( $i === $paged ) ? ' is-active' : '';
-					$pagination .= '<button type="button" class="nexfilter-page-btn' . $active . '" data-page="' . esc_attr( (string) $i ) . '">' . esc_html( (string) $i ) . '</button>';
-					$prev_shown  = $i;
-				}
-			}
-
-			if ( $paged < $total ) {
-				$pagination .= '<button type="button" class="nexfilter-page-btn" data-page="' . esc_attr( (string) ( $paged + 1 ) ) . '" aria-label="' . esc_attr__( 'Next page', 'nexfilter' ) . '">&rsaquo;</button>';
-			}
-
-			$pagination .= '</nav>';
-		}
+		$pagination = self::render_pagination_html( $paged, (int) $query->max_num_pages );
 
 		$response = array(
 			'html'       => $html,

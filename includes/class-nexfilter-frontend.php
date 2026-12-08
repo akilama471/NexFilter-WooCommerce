@@ -14,6 +14,33 @@ class NexFilter_Frontend {
 	 */
 	public static function init(): void {
 		add_shortcode( 'nexfilter', array( __CLASS__, 'render_shortcode' ) );
+		add_action( 'wp', array( __CLASS__, 'override_wc_pagination' ) );
+	}
+
+	/**
+	 * Replace WooCommerce default pagination with NexFilter pagination on shop/archive pages.
+	 */
+	public static function override_wc_pagination(): void {
+		if ( is_admin() ) {
+			return;
+		}
+		if ( function_exists( 'is_woocommerce' ) && is_woocommerce() ) {
+			remove_action( 'woocommerce_after_shop_loop', 'woocommerce_pagination', 10 );
+			add_action( 'woocommerce_after_shop_loop', array( __CLASS__, 'render_initial_pagination' ), 10 );
+		}
+	}
+
+	/**
+	 * Render NexFilter pagination on initial page load.
+	 */
+	public static function render_initial_pagination(): void {
+		global $wp_query;
+		if ( ! $wp_query instanceof WP_Query ) {
+			return;
+		}
+		$paged = max( 1, (int) get_query_var( 'paged' ) );
+		$total = (int) $wp_query->max_num_pages;
+		echo NexFilter_Ajax::render_pagination_html( $paged, $total ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 	}
 
 	/**
