@@ -155,6 +155,7 @@ class NexFilter_Admin {
 				<button type="button" class="nf-tab-btn" data-tab="visibility"><?php esc_html_e( 'Filter Visibility', 'nexfilter' ); ?></button>
 				<button type="button" class="nf-tab-btn" data-tab="cache"><?php esc_html_e( 'Cache & Diagnostics', 'nexfilter' ); ?></button>
 				<button type="button" class="nf-tab-btn" data-tab="usage"><?php esc_html_e( 'Usage', 'nexfilter' ); ?></button>
+				<button type="button" class="nf-tab-btn" data-tab="about"><?php esc_html_e( 'About', 'nexfilter' ); ?></button>
 			</div>
 
 			<form method="post" action="options.php">
@@ -309,6 +310,40 @@ class NexFilter_Admin {
 					<li><strong><?php esc_html_e( 'Gutenberg Block:', 'nexfilter' ); ?></strong> <?php esc_html_e( 'Search for "NexFilter" in the Block Editor', 'nexfilter' ); ?></li>
 					<li><strong><?php esc_html_e( 'Elementor Widget:', 'nexfilter' ); ?></strong> <?php esc_html_e( 'Drag the "NexFilter" widget into your Shop template', 'nexfilter' ); ?></li>
 				</ul>
+			</div>
+
+			<div class="nf-tab-panel" data-panel="about">
+				<h3 style="margin-top:0;"><?php esc_html_e( 'About NexFilter', 'nexfilter' ); ?></h3>
+				<table class="form-table" role="presentation">
+					<tr>
+						<th scope="row"><?php esc_html_e( 'Plugin Name', 'nexfilter' ); ?></th>
+						<td><strong>NexFilter</strong></td>
+					</tr>
+					<tr>
+						<th scope="row"><?php esc_html_e( 'Version', 'nexfilter' ); ?></th>
+						<td><code><?php echo esc_html( NEXFILTER_VERSION ); ?></code></td>
+					</tr>
+					<tr>
+						<th scope="row"><?php esc_html_e( 'License', 'nexfilter' ); ?></th>
+						<td><?php esc_html_e( 'GPLv3 or later (Free & Open Source)', 'nexfilter' ); ?></td>
+					</tr>
+					<tr>
+						<th scope="row"><?php esc_html_e( 'Developer Name', 'nexfilter' ); ?></th>
+						<td><?php echo esc_html( 'H.G Akila Mashushanka' ); ?></td>
+					</tr>
+					<tr>
+						<th scope="row"><?php esc_html_e( 'Developer Portfolio', 'nexfilter' ); ?></th>
+						<td><a href="<?php echo esc_url( 'https://akilama471.github.io' ); ?>" target="_blank" rel="noopener noreferrer">akilama471.github.io</a></td>
+					</tr>
+					<tr>
+						<th scope="row"><?php esc_html_e( 'Developer Email', 'nexfilter' ); ?></th>
+						<td><a href="mailto:developer.akila5@gmail.com">developer.akila5@gmail.com</a></td>
+					</tr>
+					<tr>
+						<th scope="row"><?php esc_html_e( 'Why NexFilter?', 'nexfilter' ); ?></th>
+						<td><?php esc_html_e( 'Created to provide a fast, lightweight, 100% free & open-source WooCommerce product filter with premium/pro-grade features accessible to everyone.', 'nexfilter' ); ?></td>
+					</tr>
+				</table>
 			</div>
 
 			<script>
