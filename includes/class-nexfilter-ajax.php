@@ -123,11 +123,12 @@ class NexFilter_Ajax {
 		$min_price = isset( $_POST['min_price'] ) && '' !== $_POST['min_price'] ? (float) $_POST['min_price'] : null;
 		$max_price = isset( $_POST['max_price'] ) && '' !== $_POST['max_price'] ? (float) $_POST['max_price'] : null;
 		$in_stock  = ! empty( $_POST['in_stock'] );
+		$on_sale   = ! empty( $_POST['on_sale'] );
 		$orderby   = isset( $_POST['orderby'] ) ? sanitize_key( wp_unslash( $_POST['orderby'] ) ) : 'menu_order';
 		$search    = isset( $_POST['search'] ) ? sanitize_text_field( wp_unslash( $_POST['search'] ) ) : '';
 
 		$cache_key = wp_json_encode(
-			compact( 'per_page', 'paged', 'categories', 'brands', 'attributes', 'min_price', 'max_price', 'in_stock', 'orderby', 'search' )
+			compact( 'per_page', 'paged', 'categories', 'brands', 'attributes', 'min_price', 'max_price', 'in_stock', 'on_sale', 'orderby', 'search' )
 		);
 
 		$cached = NexFilter_Cache::get( $cache_key );
@@ -144,6 +145,11 @@ class NexFilter_Ajax {
 
 		if ( '' !== $search ) {
 			$args['s'] = $search;
+		}
+
+		if ( $on_sale && function_exists( 'wc_get_product_ids_on_sale' ) ) {
+			$sale_ids         = wc_get_product_ids_on_sale();
+			$args['post__in'] = ! empty( $sale_ids ) ? $sale_ids : array( 0 );
 		}
 
 		$tax_query = array( 'relation' => 'AND' );

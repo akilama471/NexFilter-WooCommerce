@@ -18,6 +18,7 @@
 	const rangeMin = wrap.querySelector('.nf-range-min');
 	const rangeMax = wrap.querySelector('.nf-range-max');
 	const inStockInput = wrap.querySelector('.nf-in-stock');
+	const onSaleInput = wrap.querySelector('.nf-on-sale');
 	const catSelect = wrap.querySelector('.nf-cat-select');
 	const brandSelect = wrap.querySelector('.nf-brand-select');
 	const dualRange = wrap.querySelector('.nexfilter-dual-range');
@@ -74,19 +75,21 @@
 		const minPrice = minPriceInput ? minPriceInput.value.trim() : '';
 		const maxPrice = maxPriceInput ? maxPriceInput.value.trim() : '';
 		const inStock = inStockInput && inStockInput.checked ? '1' : '';
+		const onSale = onSaleInput && onSaleInput.checked ? '1' : '';
 		const orderby = orderingSelect ? orderingSelect.value : 'menu_order';
 
 		if (search) chips.push({ type: 'search', value: search, label: `"${search}"`, locked: false });
 		if (minPrice || maxPrice) chips.push({ type: 'price', value: '1', label: `${minPrice || 0} – ${maxPrice || '∞'}`, locked: false });
 		if (inStock) chips.push({ type: 'stock', value: '1', label: 'In stock', locked: false });
+		if (onSale) chips.push({ type: 'onsale', value: '1', label: 'On sale', locked: false });
 
-		return { categories, brands, attributes, search, minPrice, maxPrice, inStock, orderby, chips };
+		return { categories, brands, attributes, search, minPrice, maxPrice, inStock, onSale, orderby, chips };
 	}
 
 	function syncUrl(state, paged) {
 		if (!window.history || !window.history.replaceState) return;
 		const url = new URL(window.location.href);
-		['nf_cat', 'nf_brand', 'nf_search', 'nf_min', 'nf_max', 'nf_stock', 'nf_page'].forEach((k) => url.searchParams.delete(k));
+		['nf_cat', 'nf_brand', 'nf_search', 'nf_min', 'nf_max', 'nf_stock', 'nf_sale', 'nf_page'].forEach((k) => url.searchParams.delete(k));
 		Array.from(url.searchParams.keys()).forEach((k) => {
 			if (k.startsWith('nf_attr_')) url.searchParams.delete(k);
 		});
@@ -100,6 +103,7 @@
 		if (state.minPrice) url.searchParams.set('nf_min', state.minPrice);
 		if (state.maxPrice) url.searchParams.set('nf_max', state.maxPrice);
 		if (state.inStock) url.searchParams.set('nf_stock', '1');
+		if (state.onSale) url.searchParams.set('nf_sale', '1');
 		if (paged > 1) url.searchParams.set('nf_page', String(paged));
 
 		window.history.replaceState({}, '', url.toString());
@@ -160,6 +164,10 @@
 		}
 		if (params.get('nf_stock') === '1' && inStockInput) {
 			inStockInput.checked = true;
+			hasAny = true;
+		}
+		if (params.get('nf_sale') === '1' && onSaleInput) {
+			onSaleInput.checked = true;
 			hasAny = true;
 		}
 
@@ -229,6 +237,8 @@
 				updateDualRange();
 			} else if (type === 'stock' && inStockInput) {
 				inStockInput.checked = false;
+			} else if (type === 'onsale' && onSaleInput) {
+				onSaleInput.checked = false;
 			}
 			runFilter(1);
 		});
@@ -266,6 +276,7 @@
 		formData.append('min_price', state.minPrice);
 		formData.append('max_price', state.maxPrice);
 		formData.append('in_stock', state.inStock);
+		formData.append('on_sale', state.onSale);
 		formData.append('orderby', state.orderby);
 
 		state.categories.forEach((cat) => formData.append('categories[]', cat));

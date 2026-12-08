@@ -96,6 +96,7 @@ class NexFilter_Frontend {
 		$show_attributes = (int) ( $settings['show_attributes'] ?? 1 ) === 1;
 		$show_price      = (int) ( $settings['show_price'] ?? 1 ) === 1;
 		$show_instock    = (int) ( $settings['show_instock'] ?? 1 ) === 1;
+		$show_onsale     = (int) ( $settings['show_onsale'] ?? 1 ) === 1;
 
 		$is_locked_cat = false;
 		$categories    = array();
@@ -272,12 +273,20 @@ class NexFilter_Frontend {
 			</details>
 			<?php endif; ?>
 
-			<?php if ( $show_instock ) : ?>
-			<div class="nexfilter-group">
+			<?php if ( $show_instock || $show_onsale ) : ?>
+			<div class="nexfilter-group" style="display:flex;flex-direction:column;gap:8px;">
+				<?php if ( $show_instock ) : ?>
 				<label class="nexfilter-check">
 					<input type="checkbox" class="nf-in-stock" value="1" />
 					<span><?php esc_html_e( 'In stock only', 'nexfilter' ); ?></span>
 				</label>
+				<?php endif; ?>
+				<?php if ( $show_onsale ) : ?>
+				<label class="nexfilter-check">
+					<input type="checkbox" class="nf-on-sale" value="1" />
+					<span><?php esc_html_e( 'On sale only', 'nexfilter' ); ?></span>
+				</label>
+				<?php endif; ?>
 			</div>
 			<?php endif; ?>
 		</aside>
