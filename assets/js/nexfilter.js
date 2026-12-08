@@ -22,6 +22,9 @@
 	const brandSelect = wrap.querySelector('.nf-brand-select');
 	const dualRange = wrap.querySelector('.nexfilter-dual-range');
 	const orderingSelect = document.querySelector('.woocommerce-ordering select.orderby');
+	const mobileTrigger = document.querySelector('.nexfilter-mobile-trigger');
+	const drawerClose = wrap.querySelector('.nexfilter-drawer-close');
+	const drawerBackdrop = document.querySelector('.nexfilter-drawer-backdrop');
 
 	let debounceTimer = null;
 
@@ -340,6 +343,27 @@
 			runFilter(1);
 		});
 	}
+
+	function setDrawerOpen(open) {
+		wrap.classList.toggle('is-open', open);
+		if (drawerBackdrop) drawerBackdrop.classList.toggle('is-open', open);
+		if (mobileTrigger) mobileTrigger.setAttribute('aria-expanded', open ? 'true' : 'false');
+	}
+
+	if (mobileTrigger) {
+		mobileTrigger.addEventListener('click', () => setDrawerOpen(true));
+	}
+	if (drawerClose) {
+		drawerClose.addEventListener('click', () => setDrawerOpen(false));
+	}
+	if (drawerBackdrop) {
+		drawerBackdrop.addEventListener('click', () => setDrawerOpen(false));
+	}
+	document.addEventListener('keydown', (e) => {
+		if (e.key === 'Escape' && wrap.classList.contains('is-open')) {
+			setDrawerOpen(false);
+		}
+	});
 
 	updateDualRange();
 	restoreFromUrl();

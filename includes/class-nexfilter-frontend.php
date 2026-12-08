@@ -89,6 +89,7 @@ class NexFilter_Frontend {
 
 		$settings        = get_option( 'nexfilter_settings', array() );
 		$show_counts     = ! empty( $settings['show_counts'] );
+		$mobile_drawer   = ! empty( $settings['mobile_drawer'] );
 		$show_search     = (int) ( $settings['show_search'] ?? 1 ) === 1;
 		$show_categories = (int) ( $settings['show_categories'] ?? 1 ) === 1;
 		$show_brands     = (int) ( $settings['show_brands'] ?? 1 ) === 1;
@@ -121,10 +122,15 @@ class NexFilter_Frontend {
 
 		ob_start();
 		?>
-		<aside class="nexfilter-wrap" aria-label="<?php esc_attr_e( 'Product Filters', 'nexfilter' ); ?>">
+		<aside class="nexfilter-wrap<?php echo $mobile_drawer ? ' nexfilter-has-drawer' : ''; ?>" aria-label="<?php esc_attr_e( 'Product Filters', 'nexfilter' ); ?>">
 			<div class="nexfilter-header">
 				<h3 class="nexfilter-title"><?php esc_html_e( 'Filters', 'nexfilter' ); ?></h3>
-				<button type="button" class="nexfilter-reset" hidden><?php esc_html_e( 'Clear all', 'nexfilter' ); ?></button>
+				<div style="display:flex;align-items:center;gap:8px;">
+					<button type="button" class="nexfilter-reset" hidden><?php esc_html_e( 'Clear all', 'nexfilter' ); ?></button>
+					<?php if ( $mobile_drawer ) : ?>
+						<button type="button" class="nexfilter-drawer-close" aria-label="<?php esc_attr_e( 'Close filters', 'nexfilter' ); ?>">&times;</button>
+					<?php endif; ?>
+				</div>
 			</div>
 
 			<div class="nexfilter-chips" aria-live="polite"></div>
@@ -275,6 +281,13 @@ class NexFilter_Frontend {
 			</div>
 			<?php endif; ?>
 		</aside>
+		<?php if ( $mobile_drawer ) : ?>
+			<button type="button" class="nexfilter-mobile-trigger" aria-expanded="false">
+				<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+				<span><?php esc_html_e( 'Filters', 'nexfilter' ); ?></span>
+			</button>
+			<div class="nexfilter-drawer-backdrop"></div>
+		<?php endif; ?>
 		<?php
 		return (string) ob_get_clean();
 	}
