@@ -107,22 +107,37 @@ class NexFilter_Frontend {
 			</div>
 			<?php endif; ?>
 
-			<?php if ( ! is_wp_error( $categories ) && ! empty( $categories ) ) : ?>
+			<?php if ( ! is_wp_error( $categories ) && ! empty( $categories ) ) :
+				$cat_display = $settings['cat_display_type'] ?? 'list';
+				$cat_mode    = $settings['cat_select_mode'] ?? 'checkbox';
+				$cat_max     = max( 3, absint( $settings['cat_max_items'] ?? 6 ) );
+				?>
 				<details open class="nexfilter-group">
 					<summary class="nexfilter-label"><?php esc_html_e( 'Categories', 'nexfilter' ); ?></summary>
-					<ul class="nexfilter-list">
-						<?php foreach ( $categories as $cat ) : ?>
-							<li>
-								<label class="nexfilter-check">
-									<input type="checkbox" name="nf_cat[]" value="<?php echo esc_attr( $cat->slug ); ?>" data-label="<?php echo esc_attr( $cat->name ); ?>" <?php echo $is_locked_cat ? 'checked disabled' : ''; ?> />
-									<span><?php echo esc_html( $cat->name ); ?></span>
-									<?php if ( $show_counts ) : ?>
-										<span class="nexfilter-count"><?php echo esc_html( (string) $cat->count ); ?></span>
-									<?php endif; ?>
-								</label>
-							</li>
-						<?php endforeach; ?>
-					</ul>
+					<?php if ( 'dropdown' === $cat_display ) : ?>
+						<select class="nexfilter-select nf-cat-select" <?php echo $is_locked_cat ? 'disabled' : ''; ?>>
+							<option value=""><?php esc_html_e( 'All Categories', 'nexfilter' ); ?></option>
+							<?php foreach ( $categories as $cat ) : ?>
+								<option value="<?php echo esc_attr( $cat->slug ); ?>" data-label="<?php echo esc_attr( $cat->name ); ?>" <?php selected( $is_locked_cat ); ?>>
+									<?php echo esc_html( $cat->name . ( $show_counts ? ' (' . $cat->count . ')' : '' ) ); ?>
+								</option>
+							<?php endforeach; ?>
+						</select>
+					<?php else : ?>
+						<ul class="nexfilter-list" style="--nf-max-items: <?php echo esc_attr( (string) $cat_max ); ?>;">
+							<?php foreach ( $categories as $cat ) : ?>
+								<li>
+									<label class="nexfilter-check">
+										<input type="<?php echo esc_attr( $cat_mode ); ?>" name="nf_cat[]" value="<?php echo esc_attr( $cat->slug ); ?>" data-label="<?php echo esc_attr( $cat->name ); ?>" <?php echo $is_locked_cat ? 'checked disabled' : ''; ?> />
+										<span><?php echo esc_html( $cat->name ); ?></span>
+										<?php if ( $show_counts ) : ?>
+											<span class="nexfilter-count"><?php echo esc_html( (string) $cat->count ); ?></span>
+										<?php endif; ?>
+									</label>
+								</li>
+							<?php endforeach; ?>
+						</ul>
+					<?php endif; ?>
 				</details>
 			<?php endif; ?>
 
@@ -142,30 +157,49 @@ class NexFilter_Frontend {
 					$brands = get_terms( array( 'taxonomy' => $brand_tax, 'hide_empty' => true ) );
 				}
 				if ( ! is_wp_error( $brands ) && ! empty( $brands ) ) :
+					$brand_display = $settings['brand_display_type'] ?? 'list';
+					$brand_mode    = $settings['brand_select_mode'] ?? 'checkbox';
+					$brand_max     = max( 3, absint( $settings['brand_max_items'] ?? 6 ) );
 					?>
 					<details open class="nexfilter-group">
 						<summary class="nexfilter-label"><?php esc_html_e( 'Brands', 'nexfilter' ); ?></summary>
-						<ul class="nexfilter-list">
-							<?php foreach ( $brands as $brand ) : ?>
-								<li>
-									<label class="nexfilter-check">
-										<input type="checkbox" name="nf_brand[]" value="<?php echo esc_attr( $brand->slug ); ?>" data-label="<?php echo esc_attr( $brand->name ); ?>" <?php echo $is_locked_brand ? 'checked disabled' : ''; ?> />
-										<span><?php echo esc_html( $brand->name ); ?></span>
-										<?php if ( $show_counts ) : ?>
-											<span class="nexfilter-count"><?php echo esc_html( (string) $brand->count ); ?></span>
-										<?php endif; ?>
-									</label>
-								</li>
-							<?php endforeach; ?>
-						</ul>
+						<?php if ( 'dropdown' === $brand_display ) : ?>
+							<select class="nexfilter-select nf-brand-select" <?php echo $is_locked_brand ? 'disabled' : ''; ?>>
+								<option value=""><?php esc_html_e( 'All Brands', 'nexfilter' ); ?></option>
+								<?php foreach ( $brands as $brand ) : ?>
+									<option value="<?php echo esc_attr( $brand->slug ); ?>" data-label="<?php echo esc_attr( $brand->name ); ?>" <?php selected( $is_locked_brand ); ?>>
+										<?php echo esc_html( $brand->name . ( $show_counts ? ' (' . $brand->count . ')' : '' ) ); ?>
+									</option>
+								<?php endforeach; ?>
+							</select>
+						<?php else : ?>
+							<ul class="nexfilter-list" style="--nf-max-items: <?php echo esc_attr( (string) $brand_max ); ?>;">
+								<?php foreach ( $brands as $brand ) : ?>
+									<li>
+										<label class="nexfilter-check">
+											<input type="<?php echo esc_attr( $brand_mode ); ?>" name="nf_brand[]" value="<?php echo esc_attr( $brand->slug ); ?>" data-label="<?php echo esc_attr( $brand->name ); ?>" <?php echo $is_locked_brand ? 'checked disabled' : ''; ?> />
+											<span><?php echo esc_html( $brand->name ); ?></span>
+											<?php if ( $show_counts ) : ?>
+												<span class="nexfilter-count"><?php echo esc_html( (string) $brand->count ); ?></span>
+											<?php endif; ?>
+										</label>
+									</li>
+								<?php endforeach; ?>
+							</ul>
+						<?php endif; ?>
 					</details>
 					<?php
 				endif;
 			endif;
 			?>
 
-			<?php foreach ( $attr_taxonomies as $attr ) :
+			<?php
+			$saved_attrs = $settings['visible_attributes'] ?? null;
+			foreach ( $attr_taxonomies as $attr ) :
 				$tax_name = wc_attribute_taxonomy_name( $attr->attribute_name );
+				if ( null !== $saved_attrs && ! in_array( $tax_name, (array) $saved_attrs, true ) ) {
+					continue;
+				}
 				$terms    = get_terms( array( 'taxonomy' => $tax_name, 'hide_empty' => true ) );
 				if ( is_wp_error( $terms ) || empty( $terms ) ) {
 					continue;
@@ -189,7 +223,9 @@ class NexFilter_Frontend {
 			?>
 			<details open class="nexfilter-group">
 				<summary class="nexfilter-label"><?php esc_html_e( 'Price Range', 'nexfilter' ); ?></summary>
-				<div class="nexfilter-range-wrap">
+				<div class="nexfilter-dual-range" style="--min-pct:0%;--max-pct:100%;">
+					<div class="nf-range-track"></div>
+					<div class="nf-range-fill"></div>
 					<input type="range" class="nf-range-min" min="<?php echo esc_attr( (string) $bounds['min'] ); ?>" max="<?php echo esc_attr( (string) $bounds['max'] ); ?>" value="<?php echo esc_attr( (string) $bounds['min'] ); ?>" aria-label="<?php esc_attr_e( 'Minimum price', 'nexfilter' ); ?>" />
 					<input type="range" class="nf-range-max" min="<?php echo esc_attr( (string) $bounds['min'] ); ?>" max="<?php echo esc_attr( (string) $bounds['max'] ); ?>" value="<?php echo esc_attr( (string) $bounds['max'] ); ?>" aria-label="<?php esc_attr_e( 'Maximum price', 'nexfilter' ); ?>" />
 				</div>
